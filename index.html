@@ -2,9 +2,9 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
+<meta name="version" content="2026-12-19-rank-avatar">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Helpdesk Infinity</title>
-<meta name="version" content="2026-12-19-mobile-header">
 <meta name="claude:search" content="เกมแก้ปัญหาผู้ใช้แนว IT บนเว็บ รับตั๋วจากพนักงานทีละเคสแล้วเลือกหรือพิมพ์วิธีแก้ ครอบคลุม IT Support, Programmer, Cybersecurity, Tester, Data Center/Server และ Data Analysis รวม 100,000 เคส มีทั้งปรนัยและข้อเขียน โหมด Infinity เล่นจนหมดชีวิต บันทึกสถิติ มีตารางอันดับผู้เล่น และตอบด้วยเสียงผ่านไมค์ได้ คล้ายเกม helpdesk simulator หรือ quiz game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
@@ -277,9 +277,14 @@ input{font:inherit;font-size:16px}
 .sk .bar div{height:100%}
 .sk b{text-align:end;font-variant-numeric:tabular-nums}
 #stat .tip{color:#fff;opacity:.85;font-size:13px;margin-top:12px}
+#sView{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--acc);color:#14161a;border-radius:14px;padding:8px 8px 8px 14px;margin-bottom:12px;font-weight:600}
+#sView button{background:#14161a;color:#fff;padding:4px 14px;min-height:36px;margin-inline-start:auto}
+img.av{border-radius:50%;object-fit:cover;background:var(--line);display:block}
+.hero2 img.av{width:110px;height:110px;flex:none}
 @media(max-width:860px){#stat .grid,#stat .row2{grid-template-columns:minmax(0,1fr)}.sk{grid-template-columns:110px minmax(0,1fr) 80px}}
 </style>
 <main id="stat" class="wrap hide">
+  <div id="sView" class="hide"><span id="sViewTxt"></span><button id="sBack" type="button">กลับไปสเตตัสของฉัน</button></div>
   <div class="grid">
     <section class="card" id="sProfile"></section>
     <section class="card"><h3>ค่าสเตตัสความถนัด</h3><svg id="radar" viewBox="-30 0 480 390" role="img" aria-label="กราฟเรดาร์ความถนัด 6 สาย"></svg></section>
@@ -298,7 +303,10 @@ input{font:inherit;font-size:16px}
 #rank .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
 .podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:16px}
 .pd{background:var(--panel);border-radius:18px 18px 8px 8px;padding:14px;text-align:center}
-.pd svg{width:64px;height:64px}
+.pd svg,.pd img.av{width:64px;height:64px;margin:0 auto}
+.pd,.rr[data-id]{cursor:pointer}.pd:hover,.rr[data-id]:hover{outline:2px solid var(--acc);outline-offset:-2px}
+.pn{display:flex;align-items:center;gap:10px;min-width:0}.pn>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn svg,.pn img.av{width:32px;height:32px;flex:none}
 .pd b{display:block;font-family:Prompt;font-size:28px}
 .pd .nm{font-weight:600;overflow-wrap:anywhere}
 .pd .bar{border-radius:8px;margin-top:8px;color:#14161a;font-family:Prompt;font-weight:800;display:grid;place-items:center}
@@ -380,7 +388,7 @@ const heart=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-
 /* ---------- สถิติ & บัญชี ---------- */
 const $=i=>document.getElementById(i);
 const blank=()=>({nick:'',total:0,bestRun:0,bestScore:0,games:0,by:Object.fromEntries(Object.keys(CATS).map(k=>[k,0])),bits:'',updated:0,att:Object.fromEntries(Object.keys(CATS).map(k=>[k,0])),m:{mcOk:0,mcAtt:0,wOk:0,wAtt:0}});
-let BK=null,NC=null,S=blank(),bits=new Uint8Array(TOTAL/8),DB=null,U=null,uid=null,ref=null,cloud=false,queue=Promise.resolve(),myName='';
+let myAvatar='',viewing=null,avs={},BK=null,NC=null,S=blank(),bits=new Uint8Array(TOTAL/8),DB=null,U=null,uid=null,ref=null,cloud=false,queue=Promise.resolve(),myName='';
 const b64=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s)};
 const unb64=s=>{const u=new Uint8Array(TOTAL/8);try{const r=atob(s||'');for(let i=0;i<r.length&&i<u.length;i++)u[i]=r.charCodeAt(i)}catch(e){}return u};
 const has=id=>bits[id>>3]&(1<<(id&7));
@@ -392,7 +400,7 @@ function save(board){
   try{localStorage.setItem('hdinf',JSON.stringify(copy))}catch(e){}
   if(!cloud||!BK)return;
   queue=queue.then(()=>BK.saveStats(copy)).catch(()=>{$('note').textContent='บันทึกขึ้นบัญชีไม่สำเร็จชั่วคราว สถิติยังเก็บไว้ในเบราว์เซอร์นี้'});
-  if(board&&S.games>0)queue=queue.then(()=>BK.saveScore({nick:(S.nick||'').slice(0,24),bestRun:S.bestRun,bestScore:S.bestScore,total:S.total,games:S.games})).catch(()=>{});
+  if(board&&S.games>0)queue=queue.then(()=>BK.saveScore({nick:(S.nick||'').slice(0,24),avatar:safeUrl(myAvatar),bestRun:S.bestRun,bestScore:S.bestScore,total:S.total,games:S.games,profile:{by:S.by,att:S.att,m:S.m,unlocked:unique()}})).catch(()=>{});
 }
 function acct(on,txt){$('acct').classList.toggle('on',on);$('acctTxt').textContent=txt}
 (async()=>{
@@ -405,7 +413,7 @@ function acct(on,txt){$('acct').classList.toggle('on',on);$('acctTxt').textConte
     const snap=await ref.get();clearTimeout(to);
     if(snap.exists)merge(snap.data());
     BK={saveStats:c=>ref.set(c),saveScore:r=>DB.doc('scores/'+uid).set({...r,updated:Date.now()})};
-    cloud=true;try{myName=(await u.me())?.name||''}catch(e){}
+    cloud=true;try{const me=await u.me();myName=me?.name||'';myAvatar=me?.avatar||me?.picture||me?.image||''}catch(e){}
     acct(true,'ล็อกอินแล้ว'+(myName?' · '+myName:''));
     if(!S.nick&&myName)S.nick=myName;renderHome();if(!$('stat').classList.contains('hide'))renderStatus();startRank();
   }catch(e){clearTimeout(to);acct(false,'เชื่อมบัญชีไม่ได้ · เก็บในเครื่องนี้');rankOffline()}
@@ -428,10 +436,10 @@ async function neonBoot(){
     acctBtn(GICON+'<span class="long">เข้าสู่ระบบด้วย </span>Google',async()=>{$('acctBtn').disabled=true;try{await NC.auth.signIn.social({provider:'google',callbackURL:location.origin+location.pathname})}catch(e){$('acctBtn').disabled=false;$('note').textContent='เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'}});
     return;
   }
-  uid=s.user.id;myName=s.user.name||(s.user.email||'').split('@')[0]||'';
+  myAvatar=s.user.image||'';uid=s.user.id;myName=s.user.name||(s.user.email||'').split('@')[0]||'';
   try{const r=chk(await NC.from('stats').select('data').eq('user_id',uid).maybeSingle());if(r.data)merge(r.data.data)}catch(e){}
   BK={saveStats:c=>NC.from('stats').upsert({user_id:uid,data:c,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(chk),
-      saveScore:r=>NC.from('scores').upsert({user_id:uid,nick:r.nick,best_run:r.bestRun,best_score:r.bestScore,total:r.total,games:r.games,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(chk).then(loadRankNeon)};
+      saveScore:r=>NC.from('scores').upsert({user_id:uid,nick:r.nick,avatar:r.avatar,profile:r.profile,best_run:r.bestRun,best_score:r.bestScore,total:r.total,games:r.games,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(chk).then(loadRankNeon)};
   cloud=true;acct(true,myName||'ล็อกอินแล้ว');$('acct').title='ล็อกอินด้วย Google แล้ว';
   acctBtn('<span class="long">ออกจากระบบ</span><span class="short">ออก</span>',async()=>{try{await NC.auth.signOut()}catch(e){}try{localStorage.removeItem('hdinf')}catch(e){}location.reload()});
   if(!S.nick&&myName)S.nick=myName;
@@ -440,8 +448,8 @@ async function neonBoot(){
 }
 async function loadRankNeon(){
   if(!NC)return;
-  try{const r=chk(await NC.from('scores').select('user_id,nick,best_run,best_score,total').limit(200));
-    rows=(r.data||[]).map(x=>({id:x.user_id,nick:x.nick,bestRun:x.best_run,bestScore:x.best_score,total:x.total}));renderRank()}
+  try{const r=chk(await NC.from('scores').select('user_id,nick,avatar,profile,best_run,best_score,total,games').limit(200));
+    rows=(r.data||[]).map(x=>({id:x.user_id,nick:x.nick,avatar:x.avatar,profile:x.profile||{},bestRun:x.best_run,bestScore:x.best_score,total:x.total,games:x.games}));renderRank()}
   catch(e){$('rnote').textContent='โหลดอันดับไม่สำเร็จ'}
 }
 function startRankNeon(){loadRankNeon();setInterval(()=>{if(!$('rank').classList.contains('hide'))loadRankNeon()},20000)}
@@ -536,24 +544,41 @@ $('startBtn').addEventListener('click',start);$('again').addEventListener('click
 $('toHome').addEventListener('click',()=>views('home'));$('toRank').addEventListener('click',()=>views('rank'));
 $('navHome').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('home')});
 $('navRank').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('rank');if(NC)loadRankNeon()});
-$('navStat').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('stat')});
+$('navStat').addEventListener('click',()=>{if(G&&!confirmLeave())return;viewing=null;views('stat')});
+$('sBack').addEventListener('click',()=>{viewing=null;renderStatus();scrollTo(0,0)});
+for(const el of['podium','rlist']){$(el).addEventListener('click',e=>{const t=e.target.closest('[data-id]');if(t)openPlayer(t.dataset.id)});$(el).addEventListener('keydown',e=>{const t=e.target.closest('[data-id]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openPlayer(t.dataset.id)}})}
 function confirmLeave(){G.lives=0;G.done=true;over();return true}
 $('quit').addEventListener('click',()=>{if(!G)return;G.lives=0;G.done=true;over()});
 addEventListener('keydown',e=>{if($('game').classList.contains('hide')||e.target.tagName==='INPUT')return;const n='1234'.indexOf(e.key);if(n>=0&&G&&!G.done&&genCase(G.cur).k==='mc')answerMC(n);else if(e.key==='Enter'&&G?.done){e.preventDefault();next()}});
 
 /* ---------- สเตตัส ---------- */
+const safeUrl=u=>typeof u==='string'&&/^https:\/\//.test(u)&&u.length<=600?u:'';
+const seedOf=id=>id?Math.abs([...String(id)].reduce((a,c)=>a*31+c.charCodeAt(0),7)|0)%997:3;
+const avHTML=(url,seed)=>safeUrl(url)?`<img class="av" src="${esc(safeUrl(url))}" alt="" referrerpolicy="no-referrer" loading="lazy" data-seed="${seed}">`:avatar(seed,'happy');
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.tagName==='IMG'&&t.classList.contains('av')){const w=document.createElement('div');w.innerHTML=avatar(+t.dataset.seed||3,'happy');t.replaceWith(w.firstElementChild)}},true);
+const fillCats=o=>Object.fromEntries(Object.keys(CATS).map(k=>[k,(o||{})[k]|0]));
+function myData(){return{id:uid,name:S.nick||myName||'ผู้เล่น',avatar:myAvatar,by:S.by,att:S.att,m:S.m,total:S.total,bestRun:S.bestRun,bestScore:S.bestScore,games:S.games,unlocked:unique()}}
+function openPlayer(id){
+  const r=rows.find(x=>x.id===id);if(!r)return;
+  if(id===uid){viewing=null}else{const p=r.profile||{},m=p.m||{};
+    viewing={id,name:disp(r),avatar:r.avatar||avs[id]||'',by:fillCats(p.by),att:fillCats(p.att),m:{mcOk:m.mcOk|0,mcAtt:m.mcAtt|0,wOk:m.wOk|0,wAtt:m.wAtt|0},total:r.total|0,bestRun:r.bestRun|0,bestScore:r.bestScore|0,games:r.games|0,unlocked:p.unlocked|0};
+    for(const k in viewing.att)viewing.att[k]=Math.max(viewing.att[k],viewing.by[k])}
+  views('stat');
+}
 const CLASS={it:'ผู้พิทักษ์ Helpdesk',dev:'จอมเวทโค้ด',sec:'อัศวินไซเบอร์',qa:'นักล่าบั๊ก',srv:'ผู้คุมดาต้าเซ็นเตอร์',da:'นักพยากรณ์ข้อมูล'};
 const lvOf=t=>{let lv=1,need=5,acc=0;while(t>=acc+need){acc+=need;lv++;need=5+lv*3}return{lv,cur:t-acc,need}};
-const skill=k=>{const a=S.att[k]|0,b=Math.min(S.by[k]|0,a);if(!a)return 0;return Math.round(100*(b/a)*(1-Math.exp(-a/12)))};
+const skill=(k,D)=>{const a=D.att[k]|0,b=Math.min(D.by[k]|0,a);if(!a)return 0;return Math.round(100*(b/a)*(1-Math.exp(-a/12)))};
 const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
 function renderStatus(){
-  const ks=Object.keys(CATS),sk=Object.fromEntries(ks.map(k=>[k,skill(k)]));
-  const top=ks.reduce((a,k)=>sk[k]>sk[a]?k:a,ks[0]),L=lvOf(S.total),seed=uid?Math.abs([...uid].reduce((a,c)=>a*31+c.charCodeAt(0),7)|0)%997:3;
-  const attAll=ks.reduce((s,k)=>s+(S.att[k]|0),0);
-  $('sProfile').innerHTML=`<div class="hero2">${avatar(seed,'happy')}<div><h2></h2><span class="cls" style="background:${S.total?CATS[top][1]:'#6c757d'}">${S.total?CLASS[top]:'มือใหม่ฝึกหัด'}</span></div></div>
+  const D=viewing||myData();
+  $('sView').classList.toggle('hide',!viewing);if(viewing)$('sViewTxt').textContent='กำลังดูสเตตัสของ '+D.name;
+  const ks=Object.keys(CATS),sk=Object.fromEntries(ks.map(k=>[k,skill(k,D)]));
+  const top=ks.reduce((a,k)=>sk[k]>sk[a]?k:a,ks[0]),L=lvOf(D.total),seed=seedOf(D.id);
+  const attAll=ks.reduce((s,k)=>s+(D.att[k]|0),0);
+  $('sProfile').innerHTML=`<div class="hero2">${avHTML(D.avatar,seed)}<div><h2></h2><span class="cls" style="background:${D.total?CATS[top][1]:'#6c757d'}">${D.total?CLASS[top]:'มือใหม่ฝึกหัด'}</span></div></div>
   <div class="lv"><span>Lv.</span><b>${L.lv}</b><span class="small">อีก ${L.need-L.cur} ภารกิจถึง Lv.${L.lv+1}</span></div><div class="xp"><div style="width:${L.cur/L.need*100}%"></div></div><div class="small">EXP ${L.cur} / ${L.need}</div>
-  <div class="kv"><div><b>${S.total.toLocaleString()}</b><span>ภารกิจที่ผ่าน</span></div><div><b>${pct(S.total,attAll)}</b><span>ตอบถูกรวม</span></div><div><b>${S.bestRun.toLocaleString()}</b><span>สถิติเคสต่อรอบ</span></div><div><b>${S.bestScore.toLocaleString()}</b><span>คะแนนสูงสุด</span></div><div><b>${S.games.toLocaleString()}</b><span>รอบที่เล่น</span></div><div><b>${unique().toLocaleString()}</b><span>เคสที่ปลดล็อก / 100,000</span></div></div>`;
-  $('sProfile').querySelector('h2').textContent=S.nick||myName||'ผู้เล่น';
+  <div class="kv"><div><b>${D.total.toLocaleString()}</b><span>ภารกิจที่ผ่าน</span></div><div><b>${pct(D.total,attAll)}</b><span>ตอบถูกรวม</span></div><div><b>${D.bestRun.toLocaleString()}</b><span>สถิติเคสต่อรอบ</span></div><div><b>${D.bestScore.toLocaleString()}</b><span>คะแนนสูงสุด</span></div><div><b>${D.games.toLocaleString()}</b><span>รอบที่เล่น</span></div><div><b>${(D.unlocked|0).toLocaleString()}</b><span>เคสที่ปลดล็อก / 100,000</span></div></div>`;
+  $('sProfile').querySelector('h2').textContent=D.name;
   /* radar */
   const SH={it:'IT Support',dev:'Programmer',sec:'Cyber',qa:'Tester',srv:'Server',da:'Data'};const cx=210,cy=195,R=125,n=ks.length,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]};
   let g='';for(const r of[.25,.5,.75,1])g+=`<polygon points="${ks.map((_,i)=>pt(i,r).join(',')).join(' ')}" fill="none" stroke="var(--line)" stroke-width="${r===1?2:1}"/>`;
@@ -565,17 +590,17 @@ function renderStatus(){
     g+=`<text x="${lx}" y="${ly-4}" text-anchor="${anc}" font-size="14" font-weight="600" fill="currentColor">${SH[k]}</text><text x="${lx}" y="${ly+16}" text-anchor="${anc}" font-size="18" font-weight="800" font-family="Prompt" fill="${CATS[k][1]}">${sk[k]}</text>`});
   $('radar').innerHTML=g;
   /* pie */
-  const tot=ks.reduce((s,k)=>s+(S.by[k]|0),0);let p='';
+  const tot=ks.reduce((s,k)=>s+(D.by[k]|0),0);let p='';
   if(!tot)p='<circle cx="110" cy="110" r="100" fill="var(--line)"/><text x="110" y="116" text-anchor="middle" font-size="15" fill="currentColor">ยังไม่มีภารกิจ</text>';
-  else{let a0=-Math.PI/2;for(const k of ks){const v=S.by[k]|0;if(!v)continue;const f=v/tot,a1=a0+f*2*Math.PI;
+  else{let a0=-Math.PI/2;for(const k of ks){const v=D.by[k]|0;if(!v)continue;const f=v/tot,a1=a0+f*2*Math.PI;
     if(f>=.999)p+=`<circle cx="110" cy="110" r="100" fill="${CATS[k][1]}"/>`;
     else p+=`<path d="M110 110L${110+100*Math.cos(a0)} ${110+100*Math.sin(a0)}A100 100 0 ${f>.5?1:0} 1 ${110+100*Math.cos(a1)} ${110+100*Math.sin(a1)}Z" fill="${CATS[k][1]}" stroke="var(--panel)" stroke-width="2"/>`;
     if(f>=.07){const am=(a0+a1)/2;p+=`<text x="${110+64*Math.cos(am)}" y="${110+64*Math.sin(am)+5}" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">${Math.round(f*100)}%</text>`}
     a0=a1}}
   $('pie').innerHTML=p;
-  $('plist').innerHTML=ks.map(k=>`<div><i style="background:${CATS[k][1]}"></i>${CATS[k][0]}<b>${(S.by[k]|0).toLocaleString()} · ${tot?Math.round((S.by[k]|0)/tot*100):0}%</b></div>`).join('');
-  $('skills').innerHTML=ks.map(k=>{const a=S.att[k]|0,b=Math.min(S.by[k]|0,a);return`<div class="sk"><span>${CATS[k][0]}</span><div class="bar"><div style="width:${a?b/a*100:0}%;background:${CATS[k][1]}"></div></div><b>${pct(b,a)} <span class="small">(${b}/${a})</span></b></div>`}).join('');
-  $('mstat').textContent=`ปรนัยถูก ${pct(S.m.mcOk,S.m.mcAtt)} (${S.m.mcOk}/${S.m.mcAtt}) · ข้อเขียนถูก ${pct(S.m.wOk,S.m.wAtt)} (${S.m.wOk}/${S.m.wAtt})`;
+  $('plist').innerHTML=ks.map(k=>`<div><i style="background:${CATS[k][1]}"></i>${CATS[k][0]}<b>${(D.by[k]|0).toLocaleString()} · ${tot?Math.round((D.by[k]|0)/tot*100):0}%</b></div>`).join('');
+  $('skills').innerHTML=ks.map(k=>{const a=D.att[k]|0,b=Math.min(D.by[k]|0,a);return`<div class="sk"><span>${CATS[k][0]}</span><div class="bar"><div style="width:${a?b/a*100:0}%;background:${CATS[k][1]}"></div></div><b>${pct(b,a)} <span class="small">(${b}/${a})</span></b></div>`}).join('');
+  $('mstat').textContent=`ปรนัยถูก ${pct(D.m.mcOk,D.m.mcAtt)} (${D.m.mcOk}/${D.m.mcAtt}) · ข้อเขียนถูก ${pct(D.m.wOk,D.m.wAtt)} (${D.m.wOk}/${D.m.wAtt})`;
 }
 
 /* ---------- อันดับ ---------- */
@@ -587,18 +612,19 @@ $('rtabs').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(
 function startRank(){
   const to=setTimeout(()=>{if(!rows.length)$('rnote').textContent='ยังโหลดอันดับไม่ได้ ลองเปิดหน้านี้ใหม่ภายหลัง'},10000);
   try{DB.collection('scores').limit(200).onSnapshot(async snap=>{clearTimeout(to);rows=snap.docs.map(d=>({id:d.id,...d.data()}));
-    const need=rows.filter(r=>!r.nick).map(r=>r.id);if(need.length&&U?.profiles){try{const ps=await U.profiles(need);for(const id of need)names[id]=ps?.[id]?.name||''}catch(e){}}
+    const need=rows.map(r=>r.id);if(need.length&&U?.profiles){try{const ps=await U.profiles(need);for(const id of need){const q=ps?.[id]||{};names[id]=q.name||'';avs[id]=q.avatar||q.picture||q.image||''}}catch(e){}}
     renderRank()},()=>{clearTimeout(to);$('rnote').textContent='โหลดอันดับไม่สำเร็จ'})}catch(e){clearTimeout(to);rankOffline()}
 }
 const disp=r=>r.nick||names[r.id]||'ผู้เล่น';
 function renderRank(){
   const list=rows.filter(r=>(r[rmetric]|0)>0).sort((a,b)=>(b[rmetric]|0)-(a[rmetric]|0));
   const top=[list[1],list[0],list[2]];
-  $('podium').innerHTML=top.map((r,i)=>r?`<div class="pd">${avatar(Math.abs([...r.id].reduce((a,c)=>a*31+c.charCodeAt(0),7)|0)%997,'happy')}<div class="nm">${esc(disp(r))}</div><b>${(r[rmetric]|0).toLocaleString()}</b><div class="bar">${[2,1,3][i]}</div></div>`:'<div></div>').join('');
-  $('rlist').innerHTML=`<div class="rr h"><span>#</span><span>ผู้เล่น</span><span class="v">สถิติเคส</span><span class="v x">คะแนน</span><span class="v x">ภารกิจรวม</span></div>`+list.slice(0,100).map((r,i)=>`<div class="rr${r.id===uid?' me':''}"><span class="n">${i+1}</span><span>${esc(disp(r))}${r.id===uid?' (คุณ)':''}</span><span class="v${rmetric==='bestRun'?' on':''}">${(r.bestRun|0).toLocaleString()}</span><span class="v x${rmetric==='bestScore'?' on':''}">${(r.bestScore|0).toLocaleString()}</span><span class="v x${rmetric==='total'?' on':''}">${(r.total|0).toLocaleString()}</span></div>`).join('');
+  const av=r=>avHTML(r.avatar||avs[r.id],seedOf(r.id));
+  $('podium').innerHTML=top.map((r,i)=>r?`<div class="pd" role="button" tabindex="0" data-id="${esc(r.id)}" title="ดูสเตตัส">${av(r)}<div class="nm">${esc(disp(r))}</div><b>${(r[rmetric]|0).toLocaleString()}</b><div class="bar">${[2,1,3][i]}</div></div>`:'<div></div>').join('');
+  $('rlist').innerHTML=`<div class="rr h"><span>#</span><span>ผู้เล่น</span><span class="v">สถิติเคส</span><span class="v x">คะแนน</span><span class="v x">ภารกิจรวม</span></div>`+list.slice(0,100).map((r,i)=>`<div class="rr${r.id===uid?' me':''}" role="button" tabindex="0" data-id="${esc(r.id)}" title="ดูสเตตัส"><span class="n">${i+1}</span><span class="pn">${av(r)}<span>${esc(disp(r))}${r.id===uid?' (คุณ)':''}</span></span><span class="v${rmetric==='bestRun'?' on':''}">${(r.bestRun|0).toLocaleString()}</span><span class="v x${rmetric==='bestScore'?' on':''}">${(r.bestScore|0).toLocaleString()}</span><span class="v x${rmetric==='total'?' on':''}">${(r.total|0).toLocaleString()}</span></div>`).join('');
   const me=list.findIndex(r=>r.id===uid);
   if(!cloud&&NC){$('rnote').textContent=list.length?'เข้าสู่ระบบด้วย Google (มุมขวาบน) เพื่อขึ้นตารางอันดับ':'ยังไม่มีใครในตาราง เข้าสู่ระบบด้วย Google แล้วเล่นจบหนึ่งรอบเพื่อเป็นคนแรก';return}
-  $('rnote').textContent=list.length?(me>=0?`คุณอยู่อันดับที่ ${me+1} จาก ${list.length} คน`:'เล่นจบหนึ่งรอบเพื่อขึ้นตารางอันดับ'):'ยังไม่มีใครในตาราง เล่นจบหนึ่งรอบเพื่อเป็นคนแรก';
+  $('rnote').textContent=list.length?(me>=0?`คุณอยู่อันดับที่ ${me+1} จาก ${list.length} คน · กดที่ผู้เล่นเพื่อดูสเตตัส`:'เล่นจบหนึ่งรอบเพื่อขึ้นตารางอันดับ'):'ยังไม่มีใครในตาราง เล่นจบหนึ่งรอบเพื่อเป็นคนแรก';
 }
 
 /* ---------- ไมค์ ---------- */
