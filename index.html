@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helpdesk Infinity</title>
+<meta name="claude:search" content="เกมแก้ปัญหาผู้ใช้แนว IT บนเว็บ รับตั๋วจากพนักงานทีละเคสแล้วเลือกหรือพิมพ์วิธีแก้ ครอบคลุม IT Support, Programmer, Cybersecurity, Tester, Data Center/Server และ Data Analysis รวม 100,000 เคส มีทั้งปรนัยและข้อเขียน โหมด Infinity เล่นจนหมดชีวิต บันทึกสถิติ มีตารางอันดับผู้เล่น และตอบด้วยเสียงผ่านไมค์ได้ คล้ายเกม helpdesk simulator หรือ quiz game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0b5d63,#0a2a2e);--panel:light-dark(#ffffff,#13252a);--ink:light-dark(#14161a,#e9f1f1);--mute:light-dark(#5b6670,#9fb3b5);--line:light-dark(#dfe5e6,#24393e);--soft:light-dark(#f2f6f6,#0f1d21);--acc:#ffb400;--bad:#e6261f;--ok:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;line-height:1.1;margin:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:16px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:#fff;padding:12px 16px;max-width:1240px;margin:0 auto}
+#top h1{font-size:22px;font-weight:800;margin-inline-end:8px}
+#top h1 b{color:var(--acc)}
+.nav{background:rgba(255,255,255,.14);color:#fff;padding:6px 14px;font-weight:600;font-size:15px}
+.nav[aria-current=page]{background:#fff;color:#14161a}
+#acct{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:14px;background:rgba(0,0,0,.22);padding:6px 12px;border-radius:999px}
+#acct i{width:10px;height:10px;border-radius:50%;background:#999;display:inline-block}
+#acct.on i{background:#3ddc84}
+</style>
+<header id="top">
+  <h1>Helpdesk <b>Infinity</b></h1>
+  <button class="nav" id="navHome" aria-current="page">หน้าแรก</button>
+  <button class="nav" id="navStat">สเตตัส</button>
+  <button class="nav" id="navRank">อันดับ</button>
+  <div id="acct"><i></i><span id="acctTxt">กำลังเชื่อมต่อบัญชี…</span></div>
+</header>
+
+<!-- ====== หน้าแรก ====== -->
+<style>
+#home .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;color:#fff}
+#home .hero h2{font-size:clamp(32px,5vw,52px);font-weight:800}
+#home .hero p{font-size:17px;max-width:34em;opacity:.92}
+#scene{width:100%;height:auto;display:block}
+.cats{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.cat{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.14);color:#fff;padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px}
+.cat[aria-pressed=true]{background:#fff;color:#14161a}
+.cat s{width:10px;height:10px;border-radius:50%}
+.modes{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.go{background:var(--acc);color:#14161a;font-family:Prompt;font-weight:800;font-size:20px;padding:12px 28px;box-shadow:0 6px 0 #b37e00}
+.go:active{transform:translateY(3px);box-shadow:0 3px 0 #b37e00}
+.namebox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 6px}
+.namebox input{background:rgba(255,255,255,.95);color:#14161a;border:0;border-radius:10px;padding:10px 12px;width:220px}
+.namebox label{font-size:14px;opacity:.9}
+#stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:24px}
+.st{background:var(--panel);border-radius:16px;padding:14px 16px}
+.st b{display:block;font-family:Prompt;font-size:34px;font-weight:800;line-height:1.1}
+.st.big b{color:light-dark(#0b5d63,#ffb400)}
+.st span{font-size:14px;color:var(--mute)}
+.prog{height:10px;background:var(--line);border-radius:9px;margin-top:8px;overflow:hidden}
+.prog div{height:100%;background:var(--acc)}
+.catrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-top:12px}
+.cr{background:var(--panel);border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center}
+.cr svg{width:52px;height:52px;flex:none}
+.cr b{font-family:Prompt;font-size:22px}
+.cr span{display:block;font-size:13px;color:var(--mute)}
+#note{color:#fff;opacity:.8;font-size:13px;margin-top:14px}
+@media(max-width:760px){#home .hero{grid-template-columns:minmax(0,1fr)}#scene{order:-1;max-height:280px}}
+.fl{animation:bob 3s ease-in-out infinite}.f2{animation-delay:-1s}.f3{animation-delay:-2s}.f4{animation-delay:-.5s}@keyframes bob{50%{transform:translateY(-8px)}}
+</style>
+<main id="home" class="wrap">
+  <section class="hero">
+    <div>
+      <h2>ตั๋วไม่มีวันหมด<br>คุณจะรับไหวกี่เคส?</h2>
+      <p>รับปัญหาจากพนักงานทีละเคส เลือกหรือพิมพ์วิธีแก้ให้ถูกก่อนหมดเวลา ตอบผิดหรือช้าเสียหนึ่งชีวิต หมด 3 ชีวิตคือจบเกม มี 100,000 เคสจาก 6 สายงาน ทั้งปรนัยและข้อเขียน</p>
+      <div class="namebox"><label for="nick">ชื่อในเกม (โชว์ในตารางอันดับ)</label><input id="nick" maxlength="24" placeholder="เช่น IT ใจดี"></div>
+      <div class="cats" id="catPick"></div>
+      <div class="cats" id="modePick"></div>
+      <button class="go" id="startBtn">เริ่ม Infinity Mode</button>
+    </div>
+    <svg id="scene" viewBox="0 0 480 360" role="img" aria-label="ภาพโต๊ะ Helpdesk เจ้าหน้าที่สวมหูฟัง มีตั๋วงานและแร็กเซิร์ฟเวอร์อยู่ข้างหลัง">
+      <rect x="392" y="70" width="70" height="180" rx="6" fill="#1b1f27"/>
+      <g fill="#2f3747"><rect x="400" y="80" width="54" height="20" rx="3"/><rect x="400" y="106" width="54" height="20" rx="3"/><rect x="400" y="132" width="54" height="20" rx="3"/><rect x="400" y="158" width="54" height="20" rx="3"/><rect x="400" y="184" width="54" height="20" rx="3"/></g>
+      <g class="blink"><circle cx="446" cy="90" r="3" fill="#3ddc84"/><circle cx="446" cy="116" r="3" fill="#3ddc84"/><circle cx="446" cy="142" r="3" fill="#ffb400"/><circle cx="446" cy="168" r="3" fill="#3ddc84"/><circle cx="446" cy="194" r="3" fill="#e6261f"/></g>
+      <rect x="20" y="250" width="440" height="22" rx="6" fill="#7a4b2a"/>
+      <rect x="40" y="272" width="16" height="80" fill="#5c3720"/><rect x="424" y="272" width="16" height="80" fill="#5c3720"/>
+      <rect x="150" y="96" width="210" height="140" rx="12" fill="#1b1f27"/>
+      <rect x="160" y="106" width="190" height="112" rx="6" fill="#e8f6f4"/>
+      <rect x="172" y="118" width="90" height="10" rx="5" fill="#0b5d63"/>
+      <rect x="172" y="136" width="160" height="7" rx="3" fill="#9fb3b5"/><rect x="172" y="150" width="140" height="7" rx="3" fill="#9fb3b5"/>
+      <rect x="172" y="168" width="26" height="36" fill="#c2185b"/><rect x="204" y="180" width="26" height="24" fill="#0a5cff"/><rect x="236" y="160" width="26" height="44" fill="#ffb400"/><rect x="268" y="174" width="26" height="30" fill="#00a05a"/>
+      <rect x="240" y="236" width="30" height="16" fill="#2a303b"/><rect x="214" y="246" width="82" height="8" rx="3" fill="#2a303b"/>
+      <rect x="300" y="240" width="80" height="12" rx="4" fill="#d9dde3"/>
+      <g>
+        <ellipse cx="92" cy="250" rx="54" ry="12" fill="rgba(0,0,0,.2)"/>
+        <path d="M40 250q0-70 52-70t52 70z" fill="#ffb400"/>
+        <circle cx="92" cy="148" r="34" fill="#f2c29b"/>
+        <path d="M58 146q0-38 34-38t34 38q-8-20-34-20t-34 20z" fill="#2b1d14"/>
+        <circle cx="80" cy="150" r="3.5" fill="#14161a"/><circle cx="104" cy="150" r="3.5" fill="#14161a"/>
+        <path d="M82 164q10 8 20 0" stroke="#14161a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M56 148q0-44 36-44t36 44" stroke="#14161a" stroke-width="6" fill="none"/>
+        <rect x="50" y="140" width="12" height="22" rx="5" fill="#e6261f"/><rect x="122" y="140" width="12" height="22" rx="5" fill="#e6261f"/>
+        <path d="M58 160q4 20 26 18" stroke="#14161a" stroke-width="3" fill="none"/><circle cx="86" cy="178" r="4" fill="#14161a"/>
+      </g>
+      <g class="fl"><g transform="rotate(8 300 40)"><rect x="260" y="20" width="92" height="44" rx="8" fill="#fff"/><rect x="270" y="30" width="10" height="24" rx="3" fill="#0a5cff"/><rect x="286" y="34" width="54" height="6" rx="3" fill="#9fb3b5"/><rect x="286" y="46" width="40" height="6" rx="3" fill="#9fb3b5"/></g></g>
+      <g class="fl f2"><g transform="rotate(-6 200 40)"><rect x="160" y="18" width="92" height="44" rx="8" fill="#fff"/><rect x="170" y="28" width="10" height="24" rx="3" fill="#e6261f"/><rect x="186" y="32" width="54" height="6" rx="3" fill="#9fb3b5"/><rect x="186" y="44" width="34" height="6" rx="3" fill="#9fb3b5"/></g></g>
+      <g class="fl f3"><g transform="rotate(-8 360 290)"><rect x="300" y="282" width="84" height="40" rx="8" fill="#fff"/><rect x="308" y="290" width="10" height="24" rx="3" fill="#00a05a"/><rect x="324" y="294" width="46" height="6" rx="3" fill="#9fb3b5"/></g></g>
+      <g class="fl f4"><g transform="rotate(5 112 60)"><rect x="60" y="40" width="84" height="40" rx="8" fill="#fff"/><rect x="68" y="48" width="10" height="24" rx="3" fill="#ff6a00"/><rect x="84" y="52" width="48" height="6" rx="3" fill="#9fb3b5"/></g></g>
+    </svg>
+    <style>.blink circle{animation:bl 1.4s infinite}.blink circle:nth-child(2n){animation-delay:-.7s}@keyframes bl{50%{opacity:.25}}</style>
+  </section>
+  <section id="stats"></section>
+  <section class="catrow" id="catStats"></section>
+  <p id="note"></p>
+</main>
+
+<!-- ====== หน้าเกม ====== -->
+<style>
+#game .hud{display:flex;gap:10px;flex-wrap:wrap;align-items:center;color:#fff;margin-bottom:12px}
+.chip{background:rgba(0,0,0,.25);border-radius:12px;padding:6px 12px;font-family:Prompt;font-weight:700}
+.chip small{font-family:"IBM Plex Sans Thai";font-weight:400;opacity:.8;margin-inline-end:6px}
+#lives{display:flex;gap:4px}
+#lives svg{width:26px;height:26px}
+#quit{margin-inline-start:auto;background:rgba(255,255,255,.15);color:#fff;padding:6px 14px}
+.timer{height:12px;background:rgba(0,0,0,.25);border-radius:9px;overflow:hidden;margin-bottom:16px}
+.timer div{height:100%;background:var(--acc);width:100%;transition:width .1s linear}
+.timer.low div{background:var(--bad)}
+.board{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:16px}
+.cust{background:var(--panel);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.cust .band{position:absolute;inset:0 0 auto 0;height:8px}
+.who{display:flex;gap:14px;align-items:center}
+.who svg{width:96px;height:96px;flex:none}
+.who h3{font-size:22px}
+.who p{margin:2px 0 4px;color:var(--mute);font-size:14px}
+.tag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:#fff;padding:3px 10px;border-radius:999px;margin-inline-end:4px}
+.tag.w{background:#14161a}
+.bubble{background:var(--soft);border-radius:16px;padding:14px 16px;font-size:18px;line-height:1.5;position:relative}
+.bubble::before{content:"";position:absolute;top:-10px;left:40px;border:10px solid transparent;border-top:0;border-bottom-color:var(--soft)}
+.meta{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.meta span{background:var(--line);padding:2px 8px;border-radius:6px}
+.art{display:flex;align-items:center;gap:10px;margin-top:auto}
+.art svg{width:64px;height:64px;flex:none}
+.art p{margin:0;font-size:14px;color:var(--mute)}
+.ans{display:flex;flex-direction:column;gap:10px}
+.ans>h3{color:#fff;font-size:18px;font-weight:700}
+.opt{display:flex;gap:12px;align-items:center;text-align:start;background:var(--panel);color:var(--ink);padding:12px 14px;font-size:16.5px;border:3px solid transparent;transition:transform .1s}
+.opt:hover{transform:translateX(4px)}
+.opt b{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--acc);color:#14161a;font-family:Prompt}
+.opt.ok{border-color:var(--ok);background:light-dark(#e3f6ec,#0f3324)}
+.opt.ok b{background:var(--ok);color:#fff}
+.opt.no{border-color:var(--bad);background:light-dark(#fde8e7,#3a1614)}
+.opt.no b{background:var(--bad);color:#fff}
+.opt:disabled{cursor:default;transform:none}
+.wform{background:var(--panel);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.wform label{font-weight:600}
+.wrow{display:flex;gap:8px}
+.wrow input{flex:1;border:2px solid var(--line);background:var(--soft);color:var(--ink);border-radius:10px;padding:10px 12px}
+.wrow button{background:var(--acc);color:#14161a;font-weight:700;padding:0 18px;font-family:Prompt}
+.wform small{color:var(--mute)}
+.wform.ok input{border-color:var(--ok)}.wform.no input{border-color:var(--bad)}
+.microw{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#mic{display:inline-flex;align-items:center;gap:8px;background:#fff;color:#14161a;padding:8px 16px;font-weight:600}
+#mic svg{width:22px;height:22px}
+#mic.on{background:var(--bad);color:#fff;animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px rgba(230,38,31,.25)}}
+#heard{color:#fff;font-size:14px;opacity:.9}
+#fb{background:var(--panel);border-radius:16px;padding:14px 16px;border-inline-start:8px solid var(--ok)}
+#fb.bad{border-color:var(--bad)}
+#fb h3{font-size:20px;margin-bottom:4px;color:var(--ok)}
+#fb.bad h3{color:var(--bad)}
+#fb p{margin:0 0 8px}
+#fb .key{background:var(--soft);border-radius:10px;padding:8px 10px;font-weight:600}
+#next{background:var(--acc);color:#14161a;font-weight:700;padding:8px 20px;font-family:Prompt}
+@media(max-width:800px){.board{grid-template-columns:minmax(0,1fr)}.who svg{width:72px;height:72px}.bubble{font-size:17px}}
+</style>
+<main id="game" class="wrap hide">
+  <div class="hud">
+    <span class="chip"><small>เคสที่ผ่าน</small><span id="hSolved">0</span></span>
+    <span class="chip"><small>คะแนน</small><span id="hScore">0</span></span>
+    <span class="chip"><small>คอมโบ</small><span id="hStreak">x0</span></span>
+    <span id="lives"></span>
+    <button id="quit">ยอมแพ้</button>
+  </div>
+  <div class="timer" id="timer"><div id="tbar"></div></div>
+  <div class="board">
+    <section class="cust" id="cust"></section>
+    <section class="ans">
+      <h3 id="askTitle">เลือกวิธีแก้ (กด 1–4 หรือพูดตอบ)</h3>
+      <div id="opts" class="ans"></div>
+      <form id="wform" class="wform hide" autocomplete="off">
+        <label for="wans">พิมพ์คำตอบ</label>
+        <div class="wrow"><input id="wans" placeholder="พิมพ์หรือพูดคำตอบ" autocomplete="off" spellcheck="false"><button type="submit">ส่ง</button></div>
+        <small>ตอบสั้น ๆ เป็นคำสั่ง คำศัพท์ หรือตัวเลข ภาษาไทยหรืออังกฤษก็ได้</small>
+      </form>
+      <div class="microw"><button id="mic" class="hide" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span id="micTxt">ตอบด้วยเสียง</span></button><span id="heard"></span></div>
+      <div id="fb" class="hide"></div>
+    </section>
+  </div>
+</main>
+
+<!-- ====== จบเกม ====== -->
+<style>
+#over .card{background:var(--panel);border-radius:24px;padding:28px;max-width:640px;margin:24px auto;text-align:center}
+#over h2{font-size:clamp(32px,6vw,48px);font-weight:800}
+#over .rec{display:inline-block;background:var(--acc);color:#14161a;font-family:Prompt;font-weight:800;padding:4px 14px;border-radius:999px;margin:10px 0}
+#over .nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:18px 0}
+#over .nums b{display:block;font-family:Prompt;font-size:30px}
+#over .nums span{font-size:13px;color:var(--mute)}
+#over .btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.alt{background:var(--line);color:var(--ink);padding:10px 20px;font-weight:600}
+#over svg{width:120px;height:120px}
+</style>
+<main id="over" class="wrap hide">
+  <div class="card">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><rect x="12" y="18" width="76" height="52" rx="6" fill="#1b1f27"/><rect x="18" y="24" width="64" height="40" rx="3" fill="#0a5cff"/><path d="M34 36l8 8m0-8l-8 8M58 36l8 8m0-8l-8 8" stroke="#fff" stroke-width="3"/><path d="M38 56q12-8 24 0" stroke="#fff" stroke-width="3" fill="none"/><rect x="42" y="70" width="16" height="8" fill="#1b1f27"/><rect x="32" y="78" width="36" height="5" rx="2" fill="#1b1f27"/></svg>
+    <h2>ระบบล่ม! จบเกม</h2>
+    <div id="recTag" class="rec hide">สถิติใหม่!</div>
+    <div class="nums">
+      <div><b id="oSolved">0</b><span>เคสที่ผ่านรอบนี้</span></div>
+      <div><b id="oScore">0</b><span>คะแนน</span></div>
+      <div><b id="oBest">0</b><span>สถิติสูงสุด (เคส)</span></div>
+    </div>
+    <p id="oMsg"></p>
+    <div class="btns"><button class="go" id="again">เริ่มใหม่</button><button class="alt" id="toRank">ดูอันดับ</button><button class="alt" id="toHome">กลับหน้าแรก</button></div>
+  </div>
+</main>
+
+<!-- ====== สเตตัส ====== -->
+<style>
+#stat .grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:16px}
+.card{background:var(--panel);border-radius:20px;padding:18px}
+.hero2{display:flex;gap:16px;align-items:center}
+.hero2 svg{width:110px;height:110px;flex:none}
+.hero2 h2{font-size:28px;font-weight:800}
+.cls{display:inline-block;margin-top:6px;padding:4px 12px;border-radius:999px;color:#fff;font-weight:600;font-size:14px}
+.lv{display:flex;align-items:baseline;gap:8px;margin-top:16px;font-family:Prompt}
+.lv b{font-size:40px;font-weight:800;line-height:1}
+.xp{height:14px;background:var(--line);border-radius:9px;overflow:hidden;margin:6px 0 2px}
+.xp div{height:100%;background:var(--acc)}
+.small{font-size:13px;color:var(--mute)}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+.kv div{background:var(--soft);border-radius:12px;padding:10px 12px}
+.kv b{display:block;font-family:Prompt;font-size:24px}
+.kv span{font-size:13px;color:var(--mute)}
+#radar{width:100%;max-width:460px;display:block;margin:0 auto}
+.card h3{font-size:20px;margin-bottom:8px}
+#stat .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.piewrap{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+#pie{width:220px;height:220px;flex:none}
+.plist{flex:1;display:flex;flex-direction:column;gap:6px;min-width:180px}
+.plist div{display:flex;align-items:center;gap:8px;font-size:15px}
+.plist i{width:12px;height:12px;border-radius:3px;flex:none}
+.plist b{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.sk{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.sk .bar{height:12px;background:var(--line);border-radius:9px;overflow:hidden}
+.sk .bar div{height:100%}
+.sk b{text-align:end;font-variant-numeric:tabular-nums}
+#stat .tip{color:#fff;opacity:.85;font-size:13px;margin-top:12px}
+@media(max-width:860px){#stat .grid,#stat .row2{grid-template-columns:minmax(0,1fr)}.sk{grid-template-columns:110px minmax(0,1fr) 80px}}
+</style>
+<main id="stat" class="wrap hide">
+  <div class="grid">
+    <section class="card" id="sProfile"></section>
+    <section class="card"><h3>ค่าสเตตัสความถนัด</h3><svg id="radar" viewBox="-30 0 480 390" role="img" aria-label="กราฟเรดาร์ความถนัด 6 สาย"></svg></section>
+  </div>
+  <div class="row2">
+    <section class="card"><h3>สัดส่วนภารกิจที่ผ่าน</h3><div class="piewrap"><svg id="pie" viewBox="0 0 220 220" role="img" aria-label="Pie chart ภารกิจที่ผ่านแยกตามสาย"></svg><div class="plist" id="plist"></div></div></section>
+    <section class="card"><h3>% ตอบถูกแต่ละสาย</h3><div id="skills"></div><p class="small" id="mstat"></p></section>
+  </div>
+  <p class="tip">ค่าสเตตัส (0–100) คิดจาก % ตอบถูก และจะเพิ่มเต็มเมื่อทำเคสในสายนั้นมากพอ ทำน้อยแต่ถูกหมดยังไม่ได้ค่าเต็ม</p>
+</main>
+
+<!-- ====== อันดับ ====== -->
+<style>
+#rank .head{display:flex;align-items:end;gap:16px;flex-wrap:wrap;color:#fff;margin:8px 0 16px}
+#rank h2{font-size:clamp(30px,5vw,46px);font-weight:800}
+#rank .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-inline-start:auto}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end;margin-bottom:16px}
+.pd{background:var(--panel);border-radius:18px 18px 8px 8px;padding:14px;text-align:center}
+.pd svg{width:64px;height:64px}
+.pd b{display:block;font-family:Prompt;font-size:28px}
+.pd .nm{font-weight:600;overflow-wrap:anywhere}
+.pd .bar{border-radius:8px;margin-top:8px;color:#14161a;font-family:Prompt;font-weight:800;display:grid;place-items:center}
+.pd:nth-child(1) .bar{height:64px;background:#d9dde3}.pd:nth-child(2) .bar{height:96px;background:var(--acc)}.pd:nth-child(3) .bar{height:44px;background:#e0a878}
+#rlist{background:var(--panel);border-radius:18px;overflow:hidden}
+.rr{display:grid;grid-template-columns:48px minmax(0,1fr) repeat(3,minmax(0,90px));gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.rr.h{font-size:13px;color:var(--mute);font-weight:600}
+.rr.me{background:light-dark(#fff6dc,#2b2510)}
+.rr .n{font-family:Prompt;font-weight:800;font-size:18px;text-align:center}
+.rr .v{text-align:end;font-variant-numeric:tabular-nums}
+.rr .v.on{font-weight:800}
+#rnote{color:#fff;opacity:.85;font-size:14px;margin-top:12px}
+@media(max-width:600px){.rr{grid-template-columns:36px minmax(0,1fr) 70px}.rr .x{display:none}}
+</style>
+<main id="rank" class="wrap hide">
+  <div class="head"><h2>ตารางอันดับ</h2><div class="tabs" id="rtabs"></div></div>
+  <div class="podium" id="podium"></div>
+  <div id="rlist"></div>
+  <p id="rnote">กำลังโหลดอันดับ…</p>
+</main>
+
+<script src="cases.js"></script>
+<script>
+{
+const MC=window.HD_MC||[],WR=window.HD_WR||[];
+const T=[...MC.map(t=>({k:'mc',cat:t[0],q:t[1],a:t[2],w:[t[3],t[4],t[5]],ex:t[6],xs:t[7]})),...WR.map(t=>({k:'w',cat:t[0],q:t[1],acc:t[2],disp:t[3],ex:t[4],xs:['']}))];
+const TL=T.length,TOTAL=100000;
+const NAMES=['สมชาย','สมหญิง','มานี','ปิติ','ชูใจ','วีระ','นภา','กานต์','ต้น','ฝน','เบียร์','มิว','แบงก์','ปอนด์','ฟ้า','น้ำ','เอก','บอย','แพร','ใบเตย','กอล์ฟ','เจน','นัท','พลอย','โอ๊ต','ตูน','ปุ๊ก','หมิว','ภูมิ','อาร์ม','ข้าวหอม','ก้อง','ดาว','เนย','บีม','ออม','ปาล์ม','จูน','ไอซ์','เต้'];
+const DEPTS=['บัญชี','การเงิน','HR','การตลาด','ขาย','จัดซื้อ','คลังสินค้า','ผลิต','บริการลูกค้า','กฎหมาย','ผู้บริหาร','ธุรการ'];
+const CH=['โทรเข้า','อีเมล','LINE','Walk-in','ระบบตั๋ว'],PRI=['P1 ด่วนมาก','P2 ด่วน','P3 ปกติ','P4 ไม่เร่ง'];
+const CATS={it:['IT Support','#0a5cff'],dev:['Programmer','#ff6a00'],sec:['Cybersecurity','#e6261f'],qa:['Tester','#00a05a'],srv:['Data Center/Server','#4a5568'],da:['Data Analysis','#c2185b']};
+const MODES={mix:'ปรนัย + ข้อเขียน',mc:'ปรนัยอย่างเดียว',w:'ข้อเขียนอย่างเดียว'};
+const LET=['ก','ข','ค','ง'];
+const SUF=[' เพื่อให้ใช้งานได้เร็ว',' จะได้ไม่ต้องรอนาน',' เพื่อลดผลกระทบต่อระบบอื่น',' เพราะเป็นวิธีที่ทีมส่วนใหญ่ใช้',' เพื่อให้ผู้ใช้กลับมาทำงานได้ทันที',' เพราะได้ผลกับเคสลักษณะนี้บ่อยที่สุด'];
+
+const rng=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shortOf=s=>window.HD_shortOf?window.HD_shortOf(s):null;
+
+function genCase(id){
+  const t=T[id%TL],r=Math.floor(id/TL),xs=t.xs,xi=r%xs.length,r2=Math.floor(r/xs.length);
+  const ni=r2%NAMES.length,di=Math.floor(r2/NAMES.length)%DEPTS.length,d=DEPTS[di];
+  const v=xs[xi],a=Array.isArray(v)?v:[v];
+  const f=s=>s.replace(/\{([xyzwvd])\}/g,(m,k)=>k==='d'?d:a['xyzwv'.indexOf(k)]??'');
+  const R=rng(id*7919+13);
+  const c={id,k:t.k,cat:t.cat,q:f(t.q),ex:f(t.ex),name:'คุณ'+NAMES[ni],dept:d,ni,ch:CH[Math.floor(R()*CH.length)],pri:PRI[Math.floor(R()*4)]};
+  if(t.k==='mc'){
+    const full=f(t.a),sh=shortOf(t.a);let cs=full;if(sh&&R()<.5)cs=f(sh);
+    const opts=[{s:cs,ok:true},...t.w.map(s=>({s:f(s),ok:false}))];
+    const mx=Math.max(...opts.map(o=>o.s.length));
+    const used=new Set();for(const o of opts){const T2=mx-10+Math.floor(R()*20),gap=T2-o.s.length;if(gap<10||R()>.7)continue;let b=null;for(const s of SUF)if(!used.has(s)&&(!b||Math.abs(s.length-gap)<Math.abs(b.length-gap)))b=s;if(b){used.add(b);o.s+=b}}
+    for(let i=3;i>0;i--){const j=Math.floor(R()*(i+1));[opts[i],opts[j]]=[opts[j],opts[i]]}
+    c.opts=opts;c.full=full;
+  }else{c.acc=t.acc;c.disp=t.disp}
+  return c;
+}
+
+/* ---------- ภาพ ---------- */
+const SKIN=['#f2c29b','#e0a878','#c98b5e','#8d5a3b','#f7d7bd'],HAIR=['#2b1d14','#14161a','#6b3e1f','#b5651d','#5a5a5a','#7a1f2b'],SHIRT=['#0a5cff','#ff6a00','#e6261f','#00a05a','#ffb400','#0b5d63','#6c757d','#c2185b'];
+function avatar(seed,mood){
+  const R=rng(seed*31+7),sk=SKIN[seed%5],hr=HAIR[Math.floor(R()*6)],sh=SHIRT[Math.floor(R()*8)],st=Math.floor(R()*4),gl=R()<.35;
+  const hair=[`<path d="M24 48q0-30 26-30t26 30q-6-16-26-16t-26 16z" fill="${hr}"/>`,
+    `<path d="M22 54q-2-36 28-36t28 36l-6 0q0-20-22-22-22 2-22 22z" fill="${hr}"/><rect x="20" y="46" width="8" height="30" rx="4" fill="${hr}"/><rect x="72" y="46" width="8" height="30" rx="4" fill="${hr}"/>`,
+    `<circle cx="50" cy="20" r="9" fill="${hr}"/><path d="M24 46q0-26 26-26t26 26q-8-12-26-12t-26 12z" fill="${hr}"/>`,
+    `<path d="M26 40q4-22 24-22t24 22l-4 4-6-8-6 6-8-8-8 8-6-6-6 8z" fill="${hr}"/>`][st];
+  const mouth=mood==='happy'?'<path d="M40 62q10 9 20 0" stroke="#14161a" stroke-width="3" fill="none" stroke-linecap="round"/>':mood==='mad'?'<path d="M40 66q10-7 20 0" stroke="#14161a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 42l10 3M66 42l-10 3" stroke="#14161a" stroke-width="3" stroke-linecap="round"/>':'<path d="M42 64q8-4 16 0" stroke="#14161a" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M70 36q4 6 0 10q-4-4 0-10z" fill="#7fc7ff"/>';
+  return`<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" style="fill:light-dark(#e8f1f1,#1d3036)"/><path d="M16 100q0-26 34-26t34 26z" fill="${sh}"/><rect x="44" y="64" width="12" height="12" fill="${sk}"/><circle cx="50" cy="48" r="24" fill="${sk}"/>${hair}<circle cx="41" cy="50" r="3" fill="#14161a"/><circle cx="59" cy="50" r="3" fill="#14161a"/>${gl?'<circle cx="41" cy="50" r="7" stroke="#14161a" stroke-width="2.4" fill="none"/><circle cx="59" cy="50" r="7" stroke="#14161a" stroke-width="2.4" fill="none"/><path d="M48 50h4" stroke="#14161a" stroke-width="2.4"/>':''}${mouth}</svg>`;
+}
+const ART={
+ it:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="10" width="44" height="32" rx="4" fill="#0a5cff"/><rect x="10" y="14" width="36" height="24" rx="2" fill="#dbe8ff"/><rect x="22" y="42" width="12" height="6" fill="#1b1f27"/><rect x="16" y="48" width="24" height="4" rx="2" fill="#1b1f27"/><path d="M44 34l12 12-4 4-12-12z" fill="#ffb400"/><circle cx="42" cy="32" r="7" fill="none" stroke="#1b1f27" stroke-width="4"/></svg>',
+ dev:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="8" width="56" height="44" rx="6" fill="#1b1f27"/><rect x="4" y="8" width="56" height="9" rx="4" fill="#ff6a00"/><circle cx="10" cy="12.5" r="2" fill="#fff"/><circle cx="16" cy="12.5" r="2" fill="#fff"/><path d="M18 28l-7 6 7 6M46 28l7 6-7 6" stroke="#ffb400" stroke-width="3.5" fill="none" stroke-linecap="round"/><path d="M36 24l-8 20" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>',
+ sec:'<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4l24 9v17c0 15-10 25-24 30C18 55 8 45 8 30V13z" fill="#e6261f"/><rect x="21" y="28" width="22" height="17" rx="3" fill="#fff"/><path d="M25 28v-5a7 7 0 0 1 14 0v5" stroke="#fff" stroke-width="4" fill="none"/><circle cx="32" cy="36" r="3" fill="#e6261f"/></svg>',
+ qa:'<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="26" cy="34" rx="12" ry="16" fill="#00a05a"/><circle cx="26" cy="16" r="7" fill="#1b1f27"/><path d="M14 28h-8M14 38h-8M38 28h8M38 38h8M20 12l-4-6M32 12l4-6" stroke="#1b1f27" stroke-width="3" stroke-linecap="round"/><path d="M26 22v28" stroke="#1b1f27" stroke-width="2"/><circle cx="44" cy="40" r="11" fill="rgba(255,255,255,.6)" stroke="#ffb400" stroke-width="4"/><path d="M52 48l8 8" stroke="#ffb400" stroke-width="5" stroke-linecap="round"/></svg>',
+ srv:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="4" width="40" height="56" rx="4" fill="#4a5568"/><rect x="16" y="9" width="32" height="10" rx="2" fill="#2d3442"/><rect x="16" y="23" width="32" height="10" rx="2" fill="#2d3442"/><rect x="16" y="37" width="32" height="10" rx="2" fill="#2d3442"/><circle cx="43" cy="14" r="2" fill="#3ddc84"/><circle cx="43" cy="28" r="2" fill="#3ddc84"/><circle cx="43" cy="42" r="2" fill="#ffb400"/><path d="M20 14h14M20 28h14M20 42h14" stroke="#9fb3b5" stroke-width="2"/><rect x="24" y="52" width="16" height="4" rx="2" fill="#2d3442"/></svg>',
+ da:'<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="6" width="56" height="50" rx="6" fill="#fff" stroke="#c2185b" stroke-width="3"/><rect x="12" y="34" width="8" height="14" fill="#c2185b"/><rect x="24" y="24" width="8" height="24" fill="#ffb400"/><rect x="36" y="30" width="8" height="18" fill="#0a5cff"/><path d="M12 26l12-10 12 6 14-10" stroke="#00a05a" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="50" cy="12" r="3" fill="#00a05a"/></svg>'
+};
+const heart=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" fill="${on?'#e6261f':'rgba(255,255,255,.25)'}" stroke="#fff" stroke-width="1.5"/></svg>`;
+
+/* ---------- สถิติ & บัญชี ---------- */
+const $=i=>document.getElementById(i);
+const blank=()=>({nick:'',total:0,bestRun:0,bestScore:0,games:0,by:Object.fromEntries(Object.keys(CATS).map(k=>[k,0])),bits:'',updated:0,att:Object.fromEntries(Object.keys(CATS).map(k=>[k,0])),m:{mcOk:0,mcAtt:0,wOk:0,wAtt:0}});
+let S=blank(),bits=new Uint8Array(TOTAL/8),DB=null,U=null,uid=null,ref=null,cloud=false,queue=Promise.resolve(),myName='';
+const b64=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s)};
+const unb64=s=>{const u=new Uint8Array(TOTAL/8);try{const r=atob(s||'');for(let i=0;i<r.length&&i<u.length;i++)u[i]=r.charCodeAt(i)}catch(e){}return u};
+const has=id=>bits[id>>3]&(1<<(id&7));
+const unique=()=>{let n=0;for(const c of bits){let x=c;while(x){n+=x&1;x>>=1}}return n};
+function merge(o){if(!o)return;S.nick=S.nick||o.nick||'';for(const k of['total','bestRun','bestScore','games'])S[k]=Math.max(S[k]|0,o[k]|0);for(const k in S.by)S.by[k]=Math.max(S.by[k]|0,(o.by||{})[k]|0);for(const k in S.att)S.att[k]=Math.max(S.att[k]|0,(o.att||{})[k]|0,S.by[k]|0);for(const k in S.m)S.m[k]=Math.max(S.m[k]|0,(o.m||{})[k]|0);const ob=unb64(o.bits);for(let i=0;i<bits.length;i++)bits[i]|=ob[i]}
+try{merge(JSON.parse(localStorage.getItem('hdinf')||'null'))}catch(e){}
+function save(board){
+  S.bits=b64(bits);S.updated=Date.now();const copy=JSON.parse(JSON.stringify(S));
+  try{localStorage.setItem('hdinf',JSON.stringify(copy))}catch(e){}
+  if(!cloud||!ref)return;
+  queue=queue.then(()=>ref.set(copy)).catch(()=>{$('note').textContent='บันทึกขึ้นบัญชีไม่สำเร็จชั่วคราว สถิติยังเก็บไว้ในเบราว์เซอร์นี้'});
+  if(board&&S.games>0)queue=queue.then(()=>DB.doc('scores/'+uid).set({nick:(S.nick||'').slice(0,24),bestRun:S.bestRun,bestScore:S.bestScore,total:S.total,games:S.games,updated:Date.now()})).catch(()=>{});
+}
+function acct(on,txt){$('acct').classList.toggle('on',on);$('acctTxt').textContent=txt}
+(async()=>{
+  const C=window.claude;if(!C?.use){acct(false,'ไม่ได้ล็อกอิน · เก็บในเครื่องนี้');rankOffline();return}
+  const to=setTimeout(()=>{if(!cloud){acct(false,'ไม่ได้ล็อกอิน · เก็บในเครื่องนี้');rankOffline()}},10000);
+  try{
+    const [d,u]=await Promise.all([C.use('db'),C.use('user')]);
+    if(!d||!u){clearTimeout(to);acct(false,'ไม่ได้ล็อกอิน · เก็บในเครื่องนี้');rankOffline();return}
+    DB=d;U=u;uid=await u.id();ref=d.doc(`data/users/${uid}/stats`);
+    const snap=await ref.get();clearTimeout(to);
+    if(snap.exists)merge(snap.data());
+    cloud=true;try{myName=(await u.me())?.name||''}catch(e){}
+    acct(true,'ล็อกอินแล้ว'+(myName?' · '+myName:''));
+    if(!S.nick&&myName)S.nick=myName;renderHome();if(!$('stat').classList.contains('hide'))renderStatus();startRank();
+  }catch(e){clearTimeout(to);acct(false,'เชื่อมบัญชีไม่ได้ · เก็บในเครื่องนี้');rankOffline()}
+})();
+
+/* ---------- หน้าแรก ---------- */
+let pick=new Set(Object.keys(CATS)),mode='mix';
+function renderHome(){
+  const nick=$('nick');if(document.activeElement!==nick)nick.value=S.nick||'';
+  $('catPick').innerHTML=Object.entries(CATS).map(([k,[n,c]])=>`<button class="cat" data-k="${k}" aria-pressed="${pick.has(k)}"><s style="background:${c}"></s>${n}</button>`).join('');
+  $('modePick').innerHTML=Object.entries(MODES).map(([k,n])=>`<button class="cat" data-m="${k}" aria-pressed="${mode===k}">${n}</button>`).join('');
+  const u=unique();
+  $('stats').innerHTML=`<div class="st big"><b>${S.bestRun.toLocaleString()}</b><span>สถิติสูงสุด (เคสต่อรอบ)</span></div><div class="st"><b>${S.bestScore.toLocaleString()}</b><span>คะแนนสูงสุด</span></div><div class="st"><b>${S.total.toLocaleString()}</b><span>ภารกิจที่ผ่านทั้งหมด</span></div><div class="st"><b>${S.games.toLocaleString()}</b><span>จำนวนรอบที่เล่น</span></div><div class="st"><b>${u.toLocaleString()}<small style="font-size:16px"> / 100,000</small></b><span>เคสที่ปลดล็อกแล้ว</span><div class="prog"><div style="width:${u/TOTAL*100}%"></div></div></div>`;
+  $('catStats').innerHTML=Object.entries(CATS).map(([k,[n]])=>`<div class="cr">${ART[k]}<div><b>${(S.by[k]|0).toLocaleString()}</b><span>${n} ที่แก้ได้</span></div></div>`).join('');
+}
+$('catPick').addEventListener('click',e=>{const b=e.target.closest('.cat');if(!b)return;const k=b.dataset.k;if(pick.has(k)&&pick.size>1)pick.delete(k);else pick.add(k);renderHome()});
+$('modePick').addEventListener('click',e=>{const b=e.target.closest('.cat');if(b){mode=b.dataset.m;renderHome()}});
+$('nick').addEventListener('change',e=>{S.nick=e.target.value.trim().slice(0,24);save(true)});
+
+/* ---------- เกม ---------- */
+let G=null,tick=null,actx=null;
+function beep(ok){try{actx=actx||new AudioContext();const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=ok?880:180;o.type=ok?'triangle':'sawtooth';g.gain.setValueAtTime(.12,actx.currentTime);g.gain.exponentialRampToValueAtTime(.001,actx.currentTime+.25);o.connect(g).connect(actx.destination);o.start();o.stop(actx.currentTime+.26)}catch(e){}}
+const limit=(n,w)=>Math.max(12,35-Math.floor(n/5)*2)+(w?15:0);
+function views(id){for(const s of['home','game','over','rank','stat'])$(s).classList.toggle('hide',s!==id);$('navStat').setAttribute('aria-current',id==='stat'?'page':'false');if(id==='stat')renderStatus();$('navHome').setAttribute('aria-current',id==='home'?'page':'false');$('navRank').setAttribute('aria-current',id==='rank'?'page':'false');scrollTo(0,0)}
+function newDeck(){
+  const d=[];for(let i=0;i<TL;i++){const t=T[i];if(G.cats.includes(t.cat)&&(G.mode==='mix'||G.mode===t.k))d.push(i)}
+  for(let i=d.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[d[i],d[j]]=[d[j],d[i]]}
+  return d;
+}
+function nextId(){
+  if(!G.deck.length)G.deck=newDeck();
+  const t=G.deck.pop(),maxK=Math.floor((TOTAL-1-t)/TL);let id=t;
+  for(let n=0;n<25;n++){id=t+TL*Math.floor(Math.random()*(maxK+1));if(!has(id))break}
+  return id;
+}
+function start(){
+  G={cats:[...pick],mode,lives:3,score:0,solved:0,streak:0,deck:[],cur:null,left:0,max:0,done:false};
+  G.deck=newDeck();
+  try{actx=actx||new AudioContext();actx.resume()}catch(e){}
+  views('game');ask();
+}
+function ask(keep){
+  stopMic();if(!keep)G.cur=nextId();
+  const c=genCase(G.cur);G.max=limit(G.solved,c.k==='w');if(!keep||!G.left)G.left=G.max;G.done=false;draw(c);runTimer();
+}
+function hud(){$('hSolved').textContent=G.solved;$('hScore').textContent=G.score.toLocaleString();$('hStreak').textContent='x'+G.streak;$('lives').innerHTML=[0,1,2].map(i=>heart(i<G.lives)).join('')}
+function draw(c){
+  const [cn,cc]=CATS[c.cat];hud();
+  $('cust').innerHTML=`<div class="band" style="background:${cc}"></div><div class="who">${avatar(c.ni*13+c.id%7)}<div><h3>${esc(c.name)}</h3><p>ฝ่าย${esc(c.dept)}</p><span class="tag" style="background:${cc}">${cn}</span>${c.k==='w'?'<span class="tag w">ข้อเขียน</span>':''}</div></div><div class="bubble">${c.k==='w'?'ถามว่า: ':''}${esc(c.q)}</div><div class="meta"><span>เคส #${String(c.id+1).padStart(6,'0')} / 100,000</span><span>${c.pri}</span><span>ช่องทาง: ${c.ch}</span></div><div class="art">${ART[c.cat]}<p>${has(c.id)?'เคยแก้เคสนี้แล้ว':'เคสใหม่ที่ยังไม่เคยเจอ'}</p></div>`;
+  const w=c.k==='w';
+  $('askTitle').textContent=w?'ข้อเขียน: พิมพ์หรือพูดคำตอบ':'เลือกวิธีแก้ (กด 1–4 หรือพูดตอบ)';
+  $('opts').classList.toggle('hide',w);$('wform').classList.toggle('hide',!w);$('wform').className=w?'wform':'wform hide';
+  if(w){const i=$('wans');i.value='';i.disabled=false;$('wform').querySelector('button').disabled=false;setTimeout(()=>i.focus(),50)}
+  else $('opts').innerHTML=c.opts.map((o,i)=>`<button class="opt" data-i="${i}"><b>${LET[i]}</b><span>${esc(o.s)}</span></button>`).join('');
+  $('fb').classList.add('hide');$('heard').textContent='';
+}
+function runTimer(){
+  clearInterval(tick);const bar=$('tbar'),tm=$('timer');
+  tick=setInterval(()=>{if(G.done)return;G.left-=.1;bar.style.width=Math.max(0,G.left/G.max*100)+'%';tm.classList.toggle('low',G.left<6);if(G.left<=0)finish(false,true)}, 100);
+}
+const norm=s=>String(s).toLowerCase().replace(/[\s.,!?'"()\-–/:;]+/g,'').replace(/(ครับ|ค่ะ|คะ|นะ|จ้า)+$/,'').replace(/^(ตอบ|คำตอบ|คือ)/,'');
+function gradeW(c,input){const n=norm(input);if(!n)return false;return c.acc.some(a=>{const k=norm(a);return k.length<=2?n===k:n.includes(k)})}
+function answerMC(i){if(!G||G.done)return;const c=genCase(G.cur);finish(c.opts[i].ok,false,i)}
+function answerW(txt){if(!G||G.done)return;const c=genCase(G.cur);if(!norm(txt))return;finish(gradeW(c,txt),false,-1,txt)}
+function finish(ok,timeout,pickI,txt){
+  if(G.done)return;G.done=true;clearInterval(tick);stopMic();
+  const c=genCase(G.cur);
+  if(c.k==='mc')[...$('opts').children].forEach((b,k)=>{b.disabled=true;if(c.opts[k].ok)b.classList.add('ok');else if(k===pickI)b.classList.add('no')});
+  else{$('wans').disabled=true;$('wform').querySelector('button').disabled=true;$('wform').classList.add(ok?'ok':'no')}
+  beep(ok);
+  S.att[c.cat]=(S.att[c.cat]|0)+1;if(c.k==='w'){S.m.wAtt++;if(ok)S.m.wOk++}else{S.m.mcAtt++;if(ok)S.m.mcOk++}
+  if(ok){G.streak++;G.solved++;G.score+=(c.k==='w'?150:100)+Math.round(G.left*10)+Math.min(G.streak,10)*20;S.total++;S.by[c.cat]=(S.by[c.cat]|0)+1;bits[c.id>>3]|=1<<(c.id&7);save(false)}
+  else{G.streak=0;G.lives--;save(false)}
+  const key=c.k==='w'?`คำตอบ: ${esc(c.disp)}`:`วิธีที่ถูก: ${esc(c.full)}`;
+  const fb=$('fb');fb.className=ok?'':'bad';
+  fb.innerHTML=`<h3>${ok?'แก้ได้! ผู้ใช้ยิ้มแล้ว':timeout?'หมดเวลา! ผู้ใช้โทรตามซ้ำ':'ผิดวิธี! ปัญหาบานปลาย'}</h3><p class="key">${key}</p><p>${esc(c.ex)}</p><button id="next">${G.lives>0?'เคสถัดไป (Enter)':'ดูผลรอบนี้'}</button>`;
+  $('cust').querySelector('.who svg').outerHTML=avatar(c.ni*13+c.id%7,ok?'happy':'mad');
+  hud();$('next').focus();
+}
+function next(){if(!G?.done)return;if(G.lives<=0)over();else ask()}
+function over(){
+  clearInterval(tick);stopMic();const rec=G.solved>S.bestRun&&G.solved>0;
+  S.games++;S.bestRun=Math.max(S.bestRun,G.solved);S.bestScore=Math.max(S.bestScore,G.score);save(true);
+  $('oSolved').textContent=G.solved;$('oScore').textContent=G.score.toLocaleString();$('oBest').textContent=S.bestRun;
+  $('recTag').classList.toggle('hide',!rec);
+  $('oMsg').textContent=rec?'ทำลายสถิติเดิมได้ บันทึกเรียบร้อย':`อีก ${Math.max(1,S.bestRun-G.solved+1)} เคสจะทำลายสถิติ ลองใหม่อีกรอบ!`;
+  G=null;views('over');renderHome();
+}
+$('opts').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b)answerMC(+b.dataset.i)});
+$('wform').addEventListener('submit',e=>{e.preventDefault();answerW($('wans').value)});
+$('fb').addEventListener('click',e=>{if(e.target.id==='next')next()});
+$('startBtn').addEventListener('click',start);$('again').addEventListener('click',start);
+$('toHome').addEventListener('click',()=>views('home'));$('toRank').addEventListener('click',()=>views('rank'));
+$('navHome').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('home')});
+$('navRank').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('rank')});
+$('navStat').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('stat')});
+function confirmLeave(){G.lives=0;G.done=true;over();return true}
+$('quit').addEventListener('click',()=>{if(!G)return;G.lives=0;G.done=true;over()});
+addEventListener('keydown',e=>{if($('game').classList.contains('hide')||e.target.tagName==='INPUT')return;const n='1234'.indexOf(e.key);if(n>=0&&G&&!G.done&&genCase(G.cur).k==='mc')answerMC(n);else if(e.key==='Enter'&&G?.done){e.preventDefault();next()}});
+
+/* ---------- สเตตัส ---------- */
+const CLASS={it:'ผู้พิทักษ์ Helpdesk',dev:'จอมเวทโค้ด',sec:'อัศวินไซเบอร์',qa:'นักล่าบั๊ก',srv:'ผู้คุมดาต้าเซ็นเตอร์',da:'นักพยากรณ์ข้อมูล'};
+const lvOf=t=>{let lv=1,need=5,acc=0;while(t>=acc+need){acc+=need;lv++;need=5+lv*3}return{lv,cur:t-acc,need}};
+const skill=k=>{const a=S.att[k]|0,b=Math.min(S.by[k]|0,a);if(!a)return 0;return Math.round(100*(b/a)*(1-Math.exp(-a/12)))};
+const pct=(a,b)=>b?Math.round(a/b*100)+'%':'–';
+function renderStatus(){
+  const ks=Object.keys(CATS),sk=Object.fromEntries(ks.map(k=>[k,skill(k)]));
+  const top=ks.reduce((a,k)=>sk[k]>sk[a]?k:a,ks[0]),L=lvOf(S.total),seed=uid?Math.abs([...uid].reduce((a,c)=>a*31+c.charCodeAt(0),7)|0)%997:3;
+  const attAll=ks.reduce((s,k)=>s+(S.att[k]|0),0);
+  $('sProfile').innerHTML=`<div class="hero2">${avatar(seed,'happy')}<div><h2></h2><span class="cls" style="background:${S.total?CATS[top][1]:'#6c757d'}">${S.total?CLASS[top]:'มือใหม่ฝึกหัด'}</span></div></div>
+  <div class="lv"><span>Lv.</span><b>${L.lv}</b><span class="small">อีก ${L.need-L.cur} ภารกิจถึง Lv.${L.lv+1}</span></div><div class="xp"><div style="width:${L.cur/L.need*100}%"></div></div><div class="small">EXP ${L.cur} / ${L.need}</div>
+  <div class="kv"><div><b>${S.total.toLocaleString()}</b><span>ภารกิจที่ผ่าน</span></div><div><b>${pct(S.total,attAll)}</b><span>ตอบถูกรวม</span></div><div><b>${S.bestRun.toLocaleString()}</b><span>สถิติเคสต่อรอบ</span></div><div><b>${S.bestScore.toLocaleString()}</b><span>คะแนนสูงสุด</span></div><div><b>${S.games.toLocaleString()}</b><span>รอบที่เล่น</span></div><div><b>${unique().toLocaleString()}</b><span>เคสที่ปลดล็อก / 100,000</span></div></div>`;
+  $('sProfile').querySelector('h2').textContent=S.nick||myName||'ผู้เล่น';
+  /* radar */
+  const SH={it:'IT Support',dev:'Programmer',sec:'Cyber',qa:'Tester',srv:'Server',da:'Data'};const cx=210,cy=195,R=125,n=ks.length,pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[cx+Math.cos(a)*R*v,cy+Math.sin(a)*R*v]};
+  let g='';for(const r of[.25,.5,.75,1])g+=`<polygon points="${ks.map((_,i)=>pt(i,r).join(',')).join(' ')}" fill="none" stroke="var(--line)" stroke-width="${r===1?2:1}"/>`;
+  ks.forEach((k,i)=>{const[x,y]=pt(i,1);g+=`<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="var(--line)"/>`});
+  const poly=ks.map((k,i)=>pt(i,Math.max(.02,sk[k]/100)).join(',')).join(' ');
+  g+=`<polygon points="${poly}" fill="rgba(255,180,0,.35)" stroke="#ffb400" stroke-width="3" stroke-linejoin="round"/>`;
+  ks.forEach((k,i)=>{const[x,y]=pt(i,Math.max(.02,sk[k]/100));g+=`<circle cx="${x}" cy="${y}" r="5" fill="${CATS[k][1]}" stroke="#fff" stroke-width="2"/>`;
+    const[lx,ly]=pt(i,1.2),anc=Math.abs(lx-cx)<10?'middle':lx>cx?'start':'end';
+    g+=`<text x="${lx}" y="${ly-4}" text-anchor="${anc}" font-size="14" font-weight="600" fill="currentColor">${SH[k]}</text><text x="${lx}" y="${ly+16}" text-anchor="${anc}" font-size="18" font-weight="800" font-family="Prompt" fill="${CATS[k][1]}">${sk[k]}</text>`});
+  $('radar').innerHTML=g;
+  /* pie */
+  const tot=ks.reduce((s,k)=>s+(S.by[k]|0),0);let p='';
+  if(!tot)p='<circle cx="110" cy="110" r="100" fill="var(--line)"/><text x="110" y="116" text-anchor="middle" font-size="15" fill="currentColor">ยังไม่มีภารกิจ</text>';
+  else{let a0=-Math.PI/2;for(const k of ks){const v=S.by[k]|0;if(!v)continue;const f=v/tot,a1=a0+f*2*Math.PI;
+    if(f>=.999)p+=`<circle cx="110" cy="110" r="100" fill="${CATS[k][1]}"/>`;
+    else p+=`<path d="M110 110L${110+100*Math.cos(a0)} ${110+100*Math.sin(a0)}A100 100 0 ${f>.5?1:0} 1 ${110+100*Math.cos(a1)} ${110+100*Math.sin(a1)}Z" fill="${CATS[k][1]}" stroke="var(--panel)" stroke-width="2"/>`;
+    if(f>=.07){const am=(a0+a1)/2;p+=`<text x="${110+64*Math.cos(am)}" y="${110+64*Math.sin(am)+5}" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">${Math.round(f*100)}%</text>`}
+    a0=a1}}
+  $('pie').innerHTML=p;
+  $('plist').innerHTML=ks.map(k=>`<div><i style="background:${CATS[k][1]}"></i>${CATS[k][0]}<b>${(S.by[k]|0).toLocaleString()} · ${tot?Math.round((S.by[k]|0)/tot*100):0}%</b></div>`).join('');
+  $('skills').innerHTML=ks.map(k=>{const a=S.att[k]|0,b=Math.min(S.by[k]|0,a);return`<div class="sk"><span>${CATS[k][0]}</span><div class="bar"><div style="width:${a?b/a*100:0}%;background:${CATS[k][1]}"></div></div><b>${pct(b,a)} <span class="small">(${b}/${a})</span></b></div>`}).join('');
+  $('mstat').textContent=`ปรนัยถูก ${pct(S.m.mcOk,S.m.mcAtt)} (${S.m.mcOk}/${S.m.mcAtt}) · ข้อเขียนถูก ${pct(S.m.wOk,S.m.wAtt)} (${S.m.wOk}/${S.m.wAtt})`;
+}
+
+/* ---------- อันดับ ---------- */
+const METRIC={bestRun:'สถิติเคส',bestScore:'คะแนนสูงสุด',total:'ภารกิจรวม'};
+let rmetric='bestRun',rows=[],names={};
+function rankOffline(){$('rnote').textContent=window.claude?'ตารางอันดับต้องล็อกอินด้วยบัญชี Claude จึงจะแสดงได้':'ตารางอันดับใช้ได้เฉพาะตอนเล่นบน Claude ส่วนเวอร์ชันเว็บนี้เก็บสถิติไว้ในเบราว์เซอร์ของคุณ'}
+$('rtabs').innerHTML=Object.entries(METRIC).map(([k,n])=>`<button class="cat" data-r="${k}" aria-pressed="${k===rmetric}">${n}</button>`).join('');
+$('rtabs').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(!b)return;rmetric=b.dataset.r;[...$('rtabs').children].forEach(x=>x.setAttribute('aria-pressed',x===b));renderRank()});
+function startRank(){
+  const to=setTimeout(()=>{if(!rows.length)$('rnote').textContent='ยังโหลดอันดับไม่ได้ ลองเปิดหน้านี้ใหม่ภายหลัง'},10000);
+  try{DB.collection('scores').limit(200).onSnapshot(async snap=>{clearTimeout(to);rows=snap.docs.map(d=>({id:d.id,...d.data()}));
+    const need=rows.filter(r=>!r.nick).map(r=>r.id);if(need.length&&U?.profiles){try{const ps=await U.profiles(need);for(const id of need)names[id]=ps?.[id]?.name||''}catch(e){}}
+    renderRank()},()=>{clearTimeout(to);$('rnote').textContent='โหลดอันดับไม่สำเร็จ'})}catch(e){clearTimeout(to);rankOffline()}
+}
+const disp=r=>r.nick||names[r.id]||'ผู้เล่น';
+function renderRank(){
+  const list=rows.filter(r=>(r[rmetric]|0)>0).sort((a,b)=>(b[rmetric]|0)-(a[rmetric]|0));
+  const top=[list[1],list[0],list[2]];
+  $('podium').innerHTML=top.map((r,i)=>r?`<div class="pd">${avatar(Math.abs([...r.id].reduce((a,c)=>a*31+c.charCodeAt(0),7)|0)%997,'happy')}<div class="nm">${esc(disp(r))}</div><b>${(r[rmetric]|0).toLocaleString()}</b><div class="bar">${[2,1,3][i]}</div></div>`:'<div></div>').join('');
+  $('rlist').innerHTML=`<div class="rr h"><span>#</span><span>ผู้เล่น</span><span class="v">สถิติเคส</span><span class="v x">คะแนน</span><span class="v x">ภารกิจรวม</span></div>`+list.slice(0,100).map((r,i)=>`<div class="rr${r.id===uid?' me':''}"><span class="n">${i+1}</span><span>${esc(disp(r))}${r.id===uid?' (คุณ)':''}</span><span class="v${rmetric==='bestRun'?' on':''}">${(r.bestRun|0).toLocaleString()}</span><span class="v x${rmetric==='bestScore'?' on':''}">${(r.bestScore|0).toLocaleString()}</span><span class="v x${rmetric==='total'?' on':''}">${(r.total|0).toLocaleString()}</span></div>`).join('');
+  const me=list.findIndex(r=>r.id===uid);
+  $('rnote').textContent=list.length?(me>=0?`คุณอยู่อันดับที่ ${me+1} จาก ${list.length} คน`:'เล่นจบหนึ่งรอบเพื่อขึ้นตารางอันดับ'):'ยังไม่มีใครในตาราง เล่นจบหนึ่งรอบเพื่อเป็นคนแรก';
+}
+
+/* ---------- ไมค์ ---------- */
+let D=null,listening=false;
+function webSpeech(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return null;
+  let r=null,cb={p:()=>{},f:()=>{},s:()=>{}};
+  return{onPartial:f=>cb.p=f,onFinal:f=>cb.f=f,onState:f=>cb.s=f,
+    start(){return new Promise((ok,no)=>{try{r=new SR();r.lang='th-TH';r.interimResults=true;r.continuous=false;
+      r.onresult=e=>{let fin='',part='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;if(e.results[i].isFinal)fin+=t;else part+=t}if(part)cb.p({text:part});if(fin)cb.f({text:fin})};
+      r.onerror=e=>{cb.s({state:'idle',reason:e.error});if(e.error==='not-allowed')no(new Error('not_granted'))};
+      r.onend=()=>cb.s({state:'idle',reason:'stopped'});r.onstart=()=>{cb.s({state:'listening'});ok()};r.start()}catch(e){no(e)}})},
+    stop(){try{r&&r.stop()}catch(e){}return Promise.resolve()}}}
+(async()=>{try{D=window.claude?.use?await window.claude.use('dictation'):null}catch(e){D=null}if(!D)D=webSpeech();if(!D)return;$('mic').classList.remove('hide');
+  D.onPartial(({text})=>{$('heard').textContent='ได้ยิน: '+text;if(G&&!G.done&&genCase(G.cur).k==='w')$('wans').value=text});
+  D.onFinal(({text})=>{$('heard').textContent='ได้ยิน: '+text;voice(text)});
+  D.onState(({state})=>{listening=state==='listening';$('mic').classList.toggle('on',listening);$('micTxt').textContent=listening?'กำลังฟัง… กดเพื่อหยุด':'ตอบด้วยเสียง'});
+})();
+$('mic').addEventListener('click',()=>{if(!D)return;if(listening){D.stop().catch(()=>{});return}
+  D.start().catch(e=>{const s=String(e?.code||e?.message||e);if(s.includes('not_granted')){$('mic').classList.add('hide');$('heard').textContent='ไม่ได้รับอนุญาตใช้ไมค์ ตอบด้วยการกดหรือพิมพ์แทนได้'}else $('heard').textContent='เปิดไมค์ไม่สำเร็จ ลองกดอีกครั้ง'})});
+function stopMic(){if(D&&listening)D.stop().catch(()=>{})}
+const WORDS=[['1','หนึ่ง','ก','กอ','เอ','a','แรก'],['2','สอง','ข','ขอ','บี','b'],['3','สาม','ค','คอ','ซี','c'],['4','สี่','ง','งอ','ดี','d','สุดท้าย']];
+const grams=s=>{const g=new Set();for(let i=0;i<s.length-1;i++)g.add(s.slice(i,i+2));return g};
+function voice(text){
+  if(!G||G.done)return;const c=genCase(G.cur);
+  if(c.k==='w'){$('wans').value=text;answerW(text);return}
+  const t=norm(text).replace(/^(เลือก)/,'').replace(/^ข้อ/,'');
+  if(t.length<=5){for(let i=0;i<4;i++)if(WORDS[i].includes(t)){answerMC(i);return}}
+  const tg=grams(t);let best=-1,bs=0,second=0;
+  c.opts.forEach((o,i)=>{const og=grams(norm(o.s));let n=0;for(const g of tg)if(og.has(g))n++;const sc=2*n/(tg.size+og.size||1);if(sc>bs){second=bs;bs=sc;best=i}else if(sc>second)second=sc});
+  if(best>=0&&bs>=.28&&bs-second>=.06)answerMC(best);
+  else $('heard').textContent='ได้ยิน: '+text+' — ยังไม่แน่ใจ ลองพูด "ข้อ ก" ถึง "ข้อ ง" หรืออ่านคำตอบ';
+}
+
+/* ---------- กันรีเฟรชตอนอัปเดตหน้า ---------- */
+const H=window.claude?.hot;
+H?.snapshot?.(()=>({G,pick:[...pick],mode}));
+const boot=d=>{if(d?.pick)pick=new Set(d.pick.filter(k=>CATS[k]));if(!pick.size)pick=new Set(Object.keys(CATS));if(d?.mode&&MODES[d.mode])mode=d.mode;renderHome();if(d?.G&&d.G.lives>0&&d.G.deck){G=d.G;views('game');if(G.done){G.left=0;ask()}else ask(true)}};
+H?.ready?H.ready(boot):boot(H?.data??{});
+}
+</script>
+</body>
+</html>
