@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Helpdesk Infinity</title>
-<meta name="version" content="2026-12-19-google">
+<meta name="version" content="2026-12-19-mobile-header">
 <meta name="claude:search" content="เกมแก้ปัญหาผู้ใช้แนว IT บนเว็บ รับตั๋วจากพนักงานทีละเคสแล้วเลือกหรือพิมพ์วิธีแก้ ครอบคลุม IT Support, Programmer, Cybersecurity, Tester, Data Center/Server และ Data Analysis รวม 100,000 เคส มีทั้งปรนัยและข้อเขียน โหมด Infinity เล่นจนหมดชีวิต บันทึกสถิติ มีตารางอันดับผู้เล่น และตอบด้วยเสียงผ่านไมค์ได้ คล้ายเกม helpdesk simulator หรือ quiz game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
@@ -34,13 +34,26 @@ input{font:inherit;font-size:16px}
 #acct i{width:10px;height:10px;border-radius:50%;background:#999;display:inline-block}
 #acct.on i{background:#3ddc84}
 #acctBtn{min-height:32px;padding:4px 12px;border-radius:999px;background:#fff;color:#14161a;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}
-#acctBtn svg{width:16px;height:16px}
+#acctBtn svg{width:16px;height:16px;flex:none}
+#tabs{display:flex;gap:8px}
+#acctTxt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:640px){
+ #top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;padding:10px 12px}
+ #top h1{font-size:20px;margin:0;align-self:center;white-space:nowrap}
+ #acct{margin:0;padding:4px 4px 4px 10px;font-size:12px;max-width:46vw;gap:6px}
+ #acct #acctTxt{max-width:8em}
+ #acct:not(.on):has(#acctBtn:not(.hide)) #acctTxt{display:none}
+ #top h1{order:1} #acct{order:2} #tabs{order:3}
+ #acctBtn{padding:4px 10px;font-size:13px}
+ #acctBtn .long{display:none}
+ #tabs{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+ #tabs .nav{padding:6px 4px;font-size:15px;min-height:40px}
+}
+@media(min-width:641px){#acctBtn .short{display:none}}
 </style>
 <header id="top">
   <h1>Helpdesk <b>Infinity</b></h1>
-  <button class="nav" id="navHome" aria-current="page">หน้าแรก</button>
-  <button class="nav" id="navStat">สเตตัส</button>
-  <button class="nav" id="navRank">อันดับ</button>
+  <nav id="tabs"><button class="nav" id="navHome" aria-current="page">หน้าแรก</button><button class="nav" id="navStat">สเตตัส</button><button class="nav" id="navRank">อันดับ</button></nav>
   <div id="acct"><i></i><span id="acctTxt">กำลังเชื่อมต่อบัญชี…</span><button id="acctBtn" class="hide" type="button"></button></div>
 </header>
 
@@ -412,15 +425,15 @@ async function neonBoot(){
   let s=null;try{s=(await NC.auth.getSession())?.data}catch(e){}
   if(!s||!s.user){
     acct(false,'ยังไม่ได้ล็อกอิน · เก็บในเครื่องนี้');
-    acctBtn(GICON+'เข้าสู่ระบบด้วย Google',async()=>{$('acctBtn').disabled=true;try{await NC.auth.signIn.social({provider:'google',callbackURL:location.origin+location.pathname})}catch(e){$('acctBtn').disabled=false;$('note').textContent='เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'}});
+    acctBtn(GICON+'<span class="long">เข้าสู่ระบบด้วย </span>Google',async()=>{$('acctBtn').disabled=true;try{await NC.auth.signIn.social({provider:'google',callbackURL:location.origin+location.pathname})}catch(e){$('acctBtn').disabled=false;$('note').textContent='เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'}});
     return;
   }
   uid=s.user.id;myName=s.user.name||(s.user.email||'').split('@')[0]||'';
   try{const r=chk(await NC.from('stats').select('data').eq('user_id',uid).maybeSingle());if(r.data)merge(r.data.data)}catch(e){}
   BK={saveStats:c=>NC.from('stats').upsert({user_id:uid,data:c,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(chk),
       saveScore:r=>NC.from('scores').upsert({user_id:uid,nick:r.nick,best_run:r.bestRun,best_score:r.bestScore,total:r.total,games:r.games,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(chk).then(loadRankNeon)};
-  cloud=true;acct(true,'ล็อกอินแล้ว · '+myName);
-  acctBtn('ออกจากระบบ',async()=>{try{await NC.auth.signOut()}catch(e){}try{localStorage.removeItem('hdinf')}catch(e){}location.reload()});
+  cloud=true;acct(true,myName||'ล็อกอินแล้ว');$('acct').title='ล็อกอินด้วย Google แล้ว';
+  acctBtn('<span class="long">ออกจากระบบ</span><span class="short">ออก</span>',async()=>{try{await NC.auth.signOut()}catch(e){}try{localStorage.removeItem('hdinf')}catch(e){}location.reload()});
   if(!S.nick&&myName)S.nick=myName;
   renderHome();if(!$('stat').classList.contains('hide'))renderStatus();
   if(S.total>0)save(S.games>0);
