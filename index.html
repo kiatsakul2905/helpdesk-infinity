@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Helpdesk Infinity</title>
-<meta name="version" content="2026-12-19-git">
+<meta name="version" content="2026-12-19-google">
 <meta name="claude:search" content="เกมแก้ปัญหาผู้ใช้แนว IT บนเว็บ รับตั๋วจากพนักงานทีละเคสแล้วเลือกหรือพิมพ์วิธีแก้ ครอบคลุม IT Support, Programmer, Cybersecurity, Tester, Data Center/Server และ Data Analysis รวม 100,000 เคส มีทั้งปรนัยและข้อเขียน โหมด Infinity เล่นจนหมดชีวิต บันทึกสถิติ มีตารางอันดับผู้เล่น และตอบด้วยเสียงผ่านไมค์ได้ คล้ายเกม helpdesk simulator หรือ quiz game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;700;800&family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
@@ -33,13 +33,15 @@ input{font:inherit;font-size:16px}
 #acct{margin-inline-start:auto;display:flex;align-items:center;gap:8px;font-size:14px;background:rgba(0,0,0,.22);padding:6px 12px;border-radius:999px}
 #acct i{width:10px;height:10px;border-radius:50%;background:#999;display:inline-block}
 #acct.on i{background:#3ddc84}
+#acctBtn{min-height:32px;padding:4px 12px;border-radius:999px;background:#fff;color:#14161a;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+#acctBtn svg{width:16px;height:16px}
 </style>
 <header id="top">
   <h1>Helpdesk <b>Infinity</b></h1>
   <button class="nav" id="navHome" aria-current="page">หน้าแรก</button>
   <button class="nav" id="navStat">สเตตัส</button>
   <button class="nav" id="navRank">อันดับ</button>
-  <div id="acct"><i></i><span id="acctTxt">กำลังเชื่อมต่อบัญชี…</span></div>
+  <div id="acct"><i></i><span id="acctTxt">กำลังเชื่อมต่อบัญชี…</span><button id="acctBtn" class="hide" type="button"></button></div>
 </header>
 
 <!-- ====== หน้าแรก ====== -->
@@ -365,7 +367,7 @@ const heart=on=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-
 /* ---------- สถิติ & บัญชี ---------- */
 const $=i=>document.getElementById(i);
 const blank=()=>({nick:'',total:0,bestRun:0,bestScore:0,games:0,by:Object.fromEntries(Object.keys(CATS).map(k=>[k,0])),bits:'',updated:0,att:Object.fromEntries(Object.keys(CATS).map(k=>[k,0])),m:{mcOk:0,mcAtt:0,wOk:0,wAtt:0}});
-let S=blank(),bits=new Uint8Array(TOTAL/8),DB=null,U=null,uid=null,ref=null,cloud=false,queue=Promise.resolve(),myName='';
+let BK=null,NC=null,S=blank(),bits=new Uint8Array(TOTAL/8),DB=null,U=null,uid=null,ref=null,cloud=false,queue=Promise.resolve(),myName='';
 const b64=u=>{let s='';for(const c of u)s+=String.fromCharCode(c);return btoa(s)};
 const unb64=s=>{const u=new Uint8Array(TOTAL/8);try{const r=atob(s||'');for(let i=0;i<r.length&&i<u.length;i++)u[i]=r.charCodeAt(i)}catch(e){}return u};
 const has=id=>bits[id>>3]&(1<<(id&7));
@@ -375,13 +377,13 @@ try{merge(JSON.parse(localStorage.getItem('hdinf')||'null'))}catch(e){}
 function save(board){
   S.bits=b64(bits);S.updated=Date.now();const copy=JSON.parse(JSON.stringify(S));
   try{localStorage.setItem('hdinf',JSON.stringify(copy))}catch(e){}
-  if(!cloud||!ref)return;
-  queue=queue.then(()=>ref.set(copy)).catch(()=>{$('note').textContent='บันทึกขึ้นบัญชีไม่สำเร็จชั่วคราว สถิติยังเก็บไว้ในเบราว์เซอร์นี้'});
-  if(board&&S.games>0)queue=queue.then(()=>DB.doc('scores/'+uid).set({nick:(S.nick||'').slice(0,24),bestRun:S.bestRun,bestScore:S.bestScore,total:S.total,games:S.games,updated:Date.now()})).catch(()=>{});
+  if(!cloud||!BK)return;
+  queue=queue.then(()=>BK.saveStats(copy)).catch(()=>{$('note').textContent='บันทึกขึ้นบัญชีไม่สำเร็จชั่วคราว สถิติยังเก็บไว้ในเบราว์เซอร์นี้'});
+  if(board&&S.games>0)queue=queue.then(()=>BK.saveScore({nick:(S.nick||'').slice(0,24),bestRun:S.bestRun,bestScore:S.bestScore,total:S.total,games:S.games})).catch(()=>{});
 }
 function acct(on,txt){$('acct').classList.toggle('on',on);$('acctTxt').textContent=txt}
 (async()=>{
-  const C=window.claude;if(!C?.use){acct(false,'ไม่ได้ล็อกอิน · เก็บในเครื่องนี้');rankOffline();return}
+  const C=window.claude;if(!C?.use){neonBoot();return}
   const to=setTimeout(()=>{if(!cloud){acct(false,'ไม่ได้ล็อกอิน · เก็บในเครื่องนี้');rankOffline()}},10000);
   try{
     const [d,u]=await Promise.all([C.use('db'),C.use('user')]);
@@ -389,11 +391,47 @@ function acct(on,txt){$('acct').classList.toggle('on',on);$('acctTxt').textConte
     DB=d;U=u;uid=await u.id();ref=d.doc(`data/users/${uid}/stats`);
     const snap=await ref.get();clearTimeout(to);
     if(snap.exists)merge(snap.data());
+    BK={saveStats:c=>ref.set(c),saveScore:r=>DB.doc('scores/'+uid).set({...r,updated:Date.now()})};
     cloud=true;try{myName=(await u.me())?.name||''}catch(e){}
     acct(true,'ล็อกอินแล้ว'+(myName?' · '+myName:''));
     if(!S.nick&&myName)S.nick=myName;renderHome();if(!$('stat').classList.contains('hide'))renderStatus();startRank();
   }catch(e){clearTimeout(to);acct(false,'เชื่อมบัญชีไม่ได้ · เก็บในเครื่องนี้');rankOffline()}
 })();
+
+/* ---------- ล็อกอิน Google ผ่าน Neon (ใช้เมื่อเปิดนอก Claude เช่นบน Vercel) ---------- */
+const NEON={auth:'https://ep-polished-field-bi27s9ch.neonauth.c-5.ap-southeast-1.aws.neon.tech/neondb/auth',data:'https://ep-polished-field-bi27s9ch.apirest.c-5.ap-southeast-1.aws.neon.tech/neondb/rest/v1'};
+const GICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.2a5.3 5.3 0 0 1-2.3 3.5v2.9h3.7c2.2-2 3.4-5 3.4-8.5z"/><path fill="#34A853" d="M12 23.5c3.1 0 5.7-1 7.6-2.8l-3.7-2.9c-1 .7-2.3 1.1-3.9 1.1-3 0-5.5-2-6.4-4.7H1.8v3A11.5 11.5 0 0 0 12 23.5z"/><path fill="#FBBC05" d="M5.6 14.2a6.9 6.9 0 0 1 0-4.4v-3H1.8a11.5 11.5 0 0 0 0 10.4z"/><path fill="#EA4335" d="M12 4.9c1.7 0 3.2.6 4.4 1.7l3.3-3.3A11.5 11.5 0 0 0 1.8 6.8l3.8 3C6.5 7 9 4.9 12 4.9z"/></svg>';
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+const chk=r=>{if(r&&r.error)throw r.error;return r};
+function acctBtn(label,fn){const b=$('acctBtn');b.classList.remove('hide');b.innerHTML=label;b.onclick=fn}
+async function neonBoot(){
+  acct(false,'กำลังเชื่อมต่อ…');
+  try{await loadScript('/vendor/neon-sdk.js');NC=NeonJS.createClient({auth:{adapter:NeonJS.BetterAuthVanillaAdapter(),url:NEON.auth,allowAnonymous:true},dataApi:{url:NEON.data}})}
+  catch(e){acct(false,'ไม่ได้ล็อกอิน · เก็บในเครื่องนี้');rankOffline();return}
+  startRankNeon();
+  let s=null;try{s=(await NC.auth.getSession())?.data}catch(e){}
+  if(!s||!s.user){
+    acct(false,'ยังไม่ได้ล็อกอิน · เก็บในเครื่องนี้');
+    acctBtn(GICON+'เข้าสู่ระบบด้วย Google',async()=>{$('acctBtn').disabled=true;try{await NC.auth.signIn.social({provider:'google',callbackURL:location.origin+location.pathname})}catch(e){$('acctBtn').disabled=false;$('note').textContent='เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง'}});
+    return;
+  }
+  uid=s.user.id;myName=s.user.name||(s.user.email||'').split('@')[0]||'';
+  try{const r=chk(await NC.from('stats').select('data').eq('user_id',uid).maybeSingle());if(r.data)merge(r.data.data)}catch(e){}
+  BK={saveStats:c=>NC.from('stats').upsert({user_id:uid,data:c,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(chk),
+      saveScore:r=>NC.from('scores').upsert({user_id:uid,nick:r.nick,best_run:r.bestRun,best_score:r.bestScore,total:r.total,games:r.games,updated_at:new Date().toISOString()},{onConflict:'user_id'}).then(chk).then(loadRankNeon)};
+  cloud=true;acct(true,'ล็อกอินแล้ว · '+myName);
+  acctBtn('ออกจากระบบ',async()=>{try{await NC.auth.signOut()}catch(e){}try{localStorage.removeItem('hdinf')}catch(e){}location.reload()});
+  if(!S.nick&&myName)S.nick=myName;
+  renderHome();if(!$('stat').classList.contains('hide'))renderStatus();
+  if(S.total>0)save(S.games>0);
+}
+async function loadRankNeon(){
+  if(!NC)return;
+  try{const r=chk(await NC.from('scores').select('user_id,nick,best_run,best_score,total').limit(200));
+    rows=(r.data||[]).map(x=>({id:x.user_id,nick:x.nick,bestRun:x.best_run,bestScore:x.best_score,total:x.total}));renderRank()}
+  catch(e){$('rnote').textContent='โหลดอันดับไม่สำเร็จ'}
+}
+function startRankNeon(){loadRankNeon();setInterval(()=>{if(!$('rank').classList.contains('hide'))loadRankNeon()},20000)}
 
 /* ---------- หน้าแรก ---------- */
 let pick=new Set(Object.keys(CATS)),mode='mix';
@@ -484,7 +522,7 @@ $('fb').addEventListener('click',e=>{if(e.target.id==='next')next()});
 $('startBtn').addEventListener('click',start);$('again').addEventListener('click',start);
 $('toHome').addEventListener('click',()=>views('home'));$('toRank').addEventListener('click',()=>views('rank'));
 $('navHome').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('home')});
-$('navRank').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('rank')});
+$('navRank').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('rank');if(NC)loadRankNeon()});
 $('navStat').addEventListener('click',()=>{if(G&&!confirmLeave())return;views('stat')});
 function confirmLeave(){G.lives=0;G.done=true;over();return true}
 $('quit').addEventListener('click',()=>{if(!G)return;G.lives=0;G.done=true;over()});
@@ -546,6 +584,7 @@ function renderRank(){
   $('podium').innerHTML=top.map((r,i)=>r?`<div class="pd">${avatar(Math.abs([...r.id].reduce((a,c)=>a*31+c.charCodeAt(0),7)|0)%997,'happy')}<div class="nm">${esc(disp(r))}</div><b>${(r[rmetric]|0).toLocaleString()}</b><div class="bar">${[2,1,3][i]}</div></div>`:'<div></div>').join('');
   $('rlist').innerHTML=`<div class="rr h"><span>#</span><span>ผู้เล่น</span><span class="v">สถิติเคส</span><span class="v x">คะแนน</span><span class="v x">ภารกิจรวม</span></div>`+list.slice(0,100).map((r,i)=>`<div class="rr${r.id===uid?' me':''}"><span class="n">${i+1}</span><span>${esc(disp(r))}${r.id===uid?' (คุณ)':''}</span><span class="v${rmetric==='bestRun'?' on':''}">${(r.bestRun|0).toLocaleString()}</span><span class="v x${rmetric==='bestScore'?' on':''}">${(r.bestScore|0).toLocaleString()}</span><span class="v x${rmetric==='total'?' on':''}">${(r.total|0).toLocaleString()}</span></div>`).join('');
   const me=list.findIndex(r=>r.id===uid);
+  if(!cloud&&NC){$('rnote').textContent=list.length?'เข้าสู่ระบบด้วย Google (มุมขวาบน) เพื่อขึ้นตารางอันดับ':'ยังไม่มีใครในตาราง เข้าสู่ระบบด้วย Google แล้วเล่นจบหนึ่งรอบเพื่อเป็นคนแรก';return}
   $('rnote').textContent=list.length?(me>=0?`คุณอยู่อันดับที่ ${me+1} จาก ${list.length} คน`:'เล่นจบหนึ่งรอบเพื่อขึ้นตารางอันดับ'):'ยังไม่มีใครในตาราง เล่นจบหนึ่งรอบเพื่อเป็นคนแรก';
 }
 
